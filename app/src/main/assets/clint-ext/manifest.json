@@ -1,0 +1,44 @@
+{
+  "manifest_version": 2,
+  "name": "NeoBrowser Engine Bridge",
+  "version": "1.2",
+  "description": "Connects NeoBrowser to the Gecko engine",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "neobrowser@neobrowser.app"
+    }
+  },
+  "permissions": [
+    "geckoViewAddons",
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "webRequest",
+    "webRequestBlocking",
+    "cookies",
+    "browsingData",
+    "tabs",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "experiment_apis": {
+    "clintAddons": {
+      "schema": "experiments/addons/schema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "script": "experiments/addons/parent.js",
+        "paths": [
+          [
+            "clintAddons"
+          ]
+        ]
+      }
+    }
+  }
+}
