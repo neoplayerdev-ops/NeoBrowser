@@ -1372,7 +1372,7 @@
     <string name="data_saver_metered_only_summary">省流模式仅在移动蜂窝网络及设为按流量计费的 Wi‑Fi 网络下生效</string>
     <string name="data_saver_settings_summary">限制图片、视频、网页字体与脚本以节省移动流量</string>
     <string name="accessibility_title">无障碍</string>
-    <string name="accessibility_summary">网站的文字大小、缩放与颜色</string>
+    <string name="accessibility_summary">网页文字大小、缩放、手势与颜色</string>
     <string name="accessibility_section_text">文字</string>
     <string name="accessibility_auto_font_size_title">自动调整字体大小</string>
     <string name="accessibility_auto_font_size_summary">字体大小将跟随 Android 系统设置。关闭后可在此处手动调整。</string>
@@ -2813,6 +2813,9 @@
     <string name="video_player_fit_original">原始比例</string>
     <string name="video_player_background">后台播放</string>
     <string name="video_player_rotate">旋转屏幕</string>
+    <string name="video_player_mirror">镜像翻转</string>
+    <string name="gestures_settings_title">手势</string>
+    <string name="gestures_settings_summary">在网页上直接绘制手势或滑动地址栏</string>
     <string name="video_player_lock">锁定控件</string>
     <string name="video_player_unlock">解锁控件</string>
     <string name="video_player_quality">画质</string>

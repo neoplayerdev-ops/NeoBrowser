@@ -1,5 +1,6 @@
 package com.jhaiian.clint.browser.webview
 
+import android.app.ActivityManager
 import android.content.Context
 import androidx.preference.PreferenceManager
 import org.mozilla.geckoview.GeckoPreferenceController
@@ -31,6 +32,17 @@ object PerformancePrefs {
 
     fun applyGeckoPrefs(context: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val memInfo = ActivityManager.MemoryInfo()
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.getMemoryInfo(memInfo)
+        val lowRamDevice = memInfo.totalMem in 1L..(9L * 1024L * 1024L * 1024L)
+        if (lowRamDevice) {
+            runCatching { GeckoPreferenceController.setGeckoPref("browser.sessionhistory.max_total_viewers", 2, GeckoPreferenceController.PREF_BRANCH_USER) }
+        } else {
+            runCatching { GeckoPreferenceController.clearGeckoUserPref("browser.sessionhistory.max_total_viewers") }
+        }
+        runCatching { GeckoPreferenceController.setGeckoPref("nglayout.initialpaint.delay", 0, GeckoPreferenceController.PREF_BRANCH_USER) }
+        runCatching { GeckoPreferenceController.setGeckoPref("nglayout.initialpaint.delay_in_oopif", 0, GeckoPreferenceController.PREF_BRANCH_USER) }
+        runCatching { GeckoPreferenceController.setGeckoPref("browser.cache.disk.smart_size.enabled", true, GeckoPreferenceController.PREF_BRANCH_USER) }
         rules.forEach { rule ->
             if (prefs.getBoolean(rule.key, DEFAULT_ENABLED)) write(rule)
         }

@@ -89,10 +89,17 @@ android {
         create("github") {
             dimension = "distribution"
             buildConfigField("boolean", "IS_FOSS", "false")
+            buildConfigField("boolean", "IS_GOOGLE_PLAY", "false")
         }
         create("foss") {
             dimension = "distribution"
             buildConfigField("boolean", "IS_FOSS", "true")
+            buildConfigField("boolean", "IS_GOOGLE_PLAY", "false")
+        }
+        create("googlePlay") {
+            dimension = "distribution"
+            buildConfigField("boolean", "IS_FOSS", "true")
+            buildConfigField("boolean", "IS_GOOGLE_PLAY", "true")
         }
     }
 

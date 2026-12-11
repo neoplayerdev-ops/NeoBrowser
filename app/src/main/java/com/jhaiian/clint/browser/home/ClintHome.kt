@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -148,7 +149,7 @@ internal fun isClintHomeUrl(url: String?): Boolean {
 
 internal class HomeSite(val url: String, val title: String, val faviconUrl: String)
 
-internal class HomeAction(val icon: ImageVector, val labelRes: Int, val onClick: () -> Unit)
+internal class HomeAction(val icon: ImageVector, val labelRes: Int, val iconRes: Int? = null, val onClick: () -> Unit)
 
 internal fun hostOf(url: String): String =
     runCatching { Uri.parse(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
@@ -804,7 +805,8 @@ internal fun HomeSearchPill(
                     Icon(
                         imageVector = Icons.Filled.Mic,
                         contentDescription = stringResource(R.string.voice_search),
-                        tint = colors.iconTint
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -834,12 +836,21 @@ internal fun HomeQuickActions(actions: List<HomeAction>) {
                                 .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
+                            if (action.iconRes != null) {
+                                Icon(
+                                    painter = painterResource(action.iconRes),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                         Text(
                             text = stringResource(action.labelRes),
@@ -1118,12 +1129,21 @@ private fun HomeDesktopActions(actions: List<HomeAction>, perRow: Int) {
                             horizontalArrangement = Arrangement.Center,
                             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
                         ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            if (action.iconRes != null) {
+                                Icon(
+                                    painter = painterResource(action.iconRes),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                             Text(
                                 text = stringResource(action.labelRes),
                                 color = colors.onSurface,

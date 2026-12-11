@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.AutoDelete
 import com.jhaiian.clint.tabs.InactiveTabsPolicy

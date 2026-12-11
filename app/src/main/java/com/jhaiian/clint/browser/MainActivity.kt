@@ -99,6 +99,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     internal var nestedScrollActive = false
     internal var canvasTouchActive = false
     internal var swipeGuardBlocked = false
+    private val pageGestureTracker = com.jhaiian.clint.browser.gestures.PageGestureTracker()
     internal var contentInsetsUpdatePosted = false
     private var swipeGuardInitX = 0f
     private var swipeGuardInitY = 0f
@@ -141,6 +142,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     internal var pendingBridgeNotifCallbackId: String? = null
     internal var pendingBridgeNotifOrigin: String? = null
     internal var pendingBridgeNotifWebView: com.jhaiian.clint.browser.webview.ClintWebView? = null
+    internal var pendingGeckoAndroidPermissionCallback: org.mozilla.geckoview.GeckoSession.PermissionDelegate.Callback? = null
 
     internal val storagePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -235,6 +237,32 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         } else {
             wv.evaluateJavascript("window._ClintResolvePermission('$safeId','denied')", null)
         }
+    }
+
+    internal val geckoAndroidPermissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val callback = pendingGeckoAndroidPermissionCallback
+        pendingGeckoAndroidPermissionCallback = null
+        if (callback == null) return@registerForActivityResult
+        if (results.isNotEmpty() && results.values.all { it }) {
+            callback.grant()
+        } else {
+            callback.reject()
+        }
+    }
+
+    internal fun requestGeckoAndroidPermissions(
+        permissions: Array<String>,
+        callback: org.mozilla.geckoview.GeckoSession.PermissionDelegate.Callback
+    ) {
+        if (permissions.isEmpty()) {
+            callback.reject()
+            return
+        }
+        pendingGeckoAndroidPermissionCallback?.reject()
+        pendingGeckoAndroidPermissionCallback = callback
+        geckoAndroidPermissionsLauncher.launch(permissions)
     }
 
     internal val voiceSearchLauncher = registerForActivityResult(
@@ -496,6 +524,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     override fun onResume() {
         super.onResume()
         if (isFinishing) return
+        attachGeckoActivityDelegate()
         ClintDownloadManager.resumeTimeoutPaused(this)
         com.jhaiian.clint.extensions.ClintExtensions.reassertActiveSession()
         addBackgroundPlaybackScript()
@@ -582,6 +611,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     }
 
     override fun onDestroy() {
+        detachGeckoActivityDelegate()
         if (isFinishing) com.jhaiian.clint.profiles.ProfileWiper.purgeTemporary(this, synchronous = false)
         releaseVideoPipReceiver()
         teardownExtensions()
@@ -641,6 +671,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
                 }
             }
         }
+        pageGestureTracker.onTouchEvent(this, ev)
         return super.dispatchTouchEvent(ev)
     }
 

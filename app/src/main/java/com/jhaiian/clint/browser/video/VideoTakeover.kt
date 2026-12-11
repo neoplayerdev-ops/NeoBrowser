@@ -108,6 +108,7 @@ internal enum class VideoButton(val key: String, val label: Int) {
     FIT("fit", R.string.video_player_fit),
     PIP("pip", R.string.video_player_popup),
     BACKGROUND("background", R.string.video_player_background),
+    MIRROR("mirror", R.string.video_player_mirror),
     ROTATE("rotate", R.string.video_player_rotate),
     LOCK("lock", R.string.video_player_lock)
 }
@@ -156,6 +157,9 @@ internal class VideoUiState {
     var videoWidth by mutableIntStateOf(0)
     var videoHeight by mutableIntStateOf(0)
     var fit by mutableStateOf(VideoFit.FIT)
+    var zoom by mutableFloatStateOf(1f)
+    var rotationDegrees by mutableFloatStateOf(0f)
+    var mirrored by mutableStateOf(false)
     var inPip by mutableStateOf(false)
     var qualities by mutableStateOf<List<VideoTrackOption>>(emptyList())
     var audioTracks by mutableStateOf<List<VideoTrackOption>>(emptyList())
@@ -172,6 +176,9 @@ internal class VideoUiState {
         durationMs = -1L
         bufferedMs = 0L
         rate = 1f
+        zoom = 1f
+        rotationDegrees = 0f
+        mirrored = false
         videoWidth = 0
         videoHeight = 0
         qualities = emptyList()

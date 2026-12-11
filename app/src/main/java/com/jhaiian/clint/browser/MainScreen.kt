@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -149,6 +150,44 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         val openTabSwitcher: () -> Unit = {
             activity.captureActiveTabThumbnail()
             tabSwitcherOpen = true
+        }
+        LaunchedEffect(state.gestureOpenTabsStamp) {
+            if (state.gestureOpenTabsStamp > 0) openTabSwitcher()
+        }
+        LaunchedEffect(state.gestureFeedbackStamp) {
+            if (state.gestureFeedbackText != null) {
+                kotlinx.coroutines.delay(900)
+                state.gestureFeedbackText = null
+            }
+        }
+        com.jhaiian.clint.browser.gestures.DrawGestureOverlay(
+            activity = activity,
+            visible = !state.isFullscreen && !state.searchOverlayOpen && !tabSwitcherOpen
+        )
+        androidx.compose.animation.AnimatedVisibility(
+            visible = state.gestureFeedbackText != null,
+            enter = androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 64.dp)
+        ) {
+            val colors = LocalClintColors.current
+            androidx.compose.material3.Surface(
+                color = colors.popupBackground.copy(alpha = 0.94f),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.popupStroke),
+                shadowElevation = 6.dp
+            ) {
+                androidx.compose.material3.Text(
+                    text = state.gestureFeedbackText.orEmpty(),
+                    color = colors.onSurface,
+                    fontSize = 13.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
         }
         val openTabGroup: (String) -> Unit = { groupId ->
             state.tabMenuFocusGroupId = groupId

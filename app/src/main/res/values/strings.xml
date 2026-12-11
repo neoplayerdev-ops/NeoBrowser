@@ -1408,7 +1408,7 @@
     <string name="data_saver_metered_only_summary">Data Saver only turns on for mobile data and for Wi‑Fi networks set as metered</string>
     <string name="data_saver_settings_summary">Use less data by limiting images, video, fonts, and scripts</string>
     <string name="accessibility_title">Accessibility</string>
-    <string name="accessibility_summary">Text size, zoom, and colors on websites</string>
+    <string name="accessibility_summary">Text size, zoom, gestures, and colors on websites</string>
     <string name="accessibility_section_text">Text</string>
     <string name="accessibility_auto_font_size_title">Automatic font sizing</string>
     <string name="accessibility_auto_font_size_summary">Font size will match your Android settings. Turn this off to manage font size here.</string>
@@ -2934,6 +2934,9 @@
     <string name="video_player_fit_original">Original</string>
     <string name="video_player_background">Play in background</string>
     <string name="video_player_rotate">Rotate screen</string>
+    <string name="video_player_mirror">Mirror</string>
+    <string name="gestures_settings_title">Gestures</string>
+    <string name="gestures_settings_summary">Draw shapes directly on webpages or swipe the address bar</string>
     <string name="video_player_lock">Lock controls</string>
     <string name="video_player_unlock">Unlock controls</string>
     <string name="video_player_time" translatable="false">%1$s / %2$s</string>

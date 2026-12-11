@@ -27,9 +27,11 @@ internal interface VideoPlayerController {
     fun skip(seconds: Int)
     fun setRate(rate: Float)
     fun setFit(fit: VideoFit)
+    fun setZoom(scale: Float)
     fun enterPip()
     fun playInBackground()
     fun toggleRotation()
+    fun toggleMirror()
     fun brightness(): Float
     fun setBrightness(value: Float)
     fun selectQuality(id: String)

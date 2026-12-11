@@ -60,7 +60,8 @@ private class MainSettingsItem(
     val icon: ImageVector,
     val title: String,
     val summary: String,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
+    val iconRes: Int? = null
 )
 
 @Composable
@@ -184,6 +185,7 @@ private fun MainSettingsGroup(items: List<MainSettingsItem>, selectedEntry: Main
                 summary = item.summary,
                 colors = colors,
                 selected = item.entry == selectedEntry,
+                iconRes = item.iconRes,
                 onClick = item.onClick
             )
         }

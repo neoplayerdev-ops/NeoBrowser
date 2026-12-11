@@ -1,8 +1,17 @@
 package com.jhaiian.clint.browser
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -61,6 +70,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
@@ -79,9 +89,15 @@ import androidx.compose.ui.window.PopupProperties
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.delegates.clipboardHasText
 import com.jhaiian.clint.browser.delegates.copyCurrentPageLink
+import com.jhaiian.clint.browser.delegates.navGoBack
+import com.jhaiian.clint.browser.delegates.navGoForward
+import com.jhaiian.clint.browser.delegates.navRefreshOrStop
+import com.jhaiian.clint.browser.delegates.navToggleBookmark
 import com.jhaiian.clint.browser.delegates.pasteAndGo
 import com.jhaiian.clint.browser.delegates.pasteIntoSearch
 import com.jhaiian.clint.browser.delegates.openTranslatePage
+import com.jhaiian.clint.browser.gestures.executeBrowserGesture
+import com.jhaiian.clint.browser.gestures.showGestureFeedback
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.extensions.ExtensionIconTile
 import com.jhaiian.clint.extensions.ExtensionInfo
@@ -152,7 +168,7 @@ internal fun AddressBarRow(
     ) {
         if (isIncognito) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Filled.VisibilityOff,
+                imageVector = Icons.Filled.VisibilityOff,
                 contentDescription = stringResource(R.string.incognito),
                 tint = colors.iconTint,
                 modifier = Modifier.padding(end = 8.dp).size(20.dp)
@@ -168,13 +184,23 @@ internal fun AddressBarRow(
                     .clickable(onClick = onHomeClick)
             ) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Filled.Home,
+                    imageVector = Icons.Filled.Home,
                     contentDescription = stringResource(R.string.home),
                     tint = colors.iconTint,
                     modifier = Modifier.size(22.dp)
                 )
             }
         }
+        val gesturesEnabled = com.jhaiian.clint.browser.gestures.BrowserGestureSettings.isEnabled(activity)
+        val doubleTapAction = if (gesturesEnabled) {
+            com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_DOUBLE_TAP)
+        } else com.jhaiian.clint.browser.gestures.GestureAction.NONE
+        val swipeUpAction = if (gesturesEnabled) {
+            com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_UP)
+        } else com.jhaiian.clint.browser.gestures.GestureAction.NONE
+        val swipeDownAction = if (gesturesEnabled) {
+            com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_DOWN)
+        } else com.jhaiian.clint.browser.gestures.GestureAction.NONE
         Surface(
             color = colors.addressBarColor,
             shape = com.jhaiian.clint.browser.toolbar.searchBarShape(activity.uiState.toolbarLayout.searchShape),
@@ -183,6 +209,9 @@ internal fun AddressBarRow(
                 .height(if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
                 .combinedClickable(
                     onClick = onAddressBarClick,
+                    onDoubleClick = if (doubleTapAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE) ({
+                        activity.executeBrowserGesture(doubleTapAction)
+                    }) else null,
                     onLongClick = {
                         canPaste = activity.clipboardHasText()
                         if (addressBarText.isNotEmpty() || canPaste) {
@@ -203,12 +232,64 @@ internal fun AddressBarRow(
                         }
                         when {
                             value <= -swipeThresholdPx -> {
-                                swipeDirection = -1
-                                if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
+                                if (gesturesEnabled) {
+                                    val action = com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(
+                                        activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_LEFT
+                                    )
+                                    when (action) {
+                                        com.jhaiian.clint.browser.gestures.GestureAction.NEXT_TAB -> {
+                                            swipeDirection = -1
+                                            if (onSwipeTabChange(-1)) {
+                                                activity.showGestureFeedback(action.label)
+                                                dragOffset = 0f
+                                            } else settle(value)
+                                        }
+                                        com.jhaiian.clint.browser.gestures.GestureAction.PREV_TAB -> {
+                                            swipeDirection = 1
+                                            if (onSwipeTabChange(1)) {
+                                                activity.showGestureFeedback(action.label)
+                                                dragOffset = 0f
+                                            } else settle(value)
+                                        }
+                                        else -> {
+                                            activity.executeBrowserGesture(action)
+                                            settle(value)
+                                        }
+                                    }
+                                } else {
+                                    swipeDirection = -1
+                                    if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
+                                }
                             }
                             value >= swipeThresholdPx -> {
-                                swipeDirection = 1
-                                if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
+                                if (gesturesEnabled) {
+                                    val action = com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(
+                                        activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_RIGHT
+                                    )
+                                    when (action) {
+                                        com.jhaiian.clint.browser.gestures.GestureAction.PREV_TAB -> {
+                                            swipeDirection = 1
+                                            if (onSwipeTabChange(1)) {
+                                                activity.showGestureFeedback(action.label)
+                                                dragOffset = 0f
+                                            } else settle(value)
+                                        }
+                                        com.jhaiian.clint.browser.gestures.GestureAction.NEXT_TAB -> {
+                                            swipeDirection = -1
+                                            if (onSwipeTabChange(-1)) {
+                                                activity.showGestureFeedback(action.label)
+                                                dragOffset = 0f
+                                            } else settle(value)
+                                        }
+                                        else -> {
+                                            activity.executeBrowserGesture(action)
+                                            settle(value)
+                                        }
+                                    }
+                                } else {
+                                    swipeDirection = 1
+                                    if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
+                                }
                             }
                             else -> settle(value)
                         }
@@ -216,13 +297,35 @@ internal fun AddressBarRow(
                 )
                 .draggable(
                     orientation = Orientation.Vertical,
-                    enabled = openTabsSwipeDirection != 0,
+                    enabled = openTabsSwipeDirection != 0 || swipeUpAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE || swipeDownAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE,
                     state = verticalDragState,
                     onDragStopped = { velocity ->
-                        val distance = verticalDrag * openTabsSwipeDirection
-                        val fling = velocity * openTabsSwipeDirection
+                        val dy = verticalDrag
                         verticalDrag = 0f
-                        if (distance >= openTabsThresholdPx || (distance > 0f && fling >= openTabsFlingPx)) onTabCountClick()
+                        if (gesturesEnabled) {
+                            when {
+                                (dy <= -openTabsThresholdPx || (dy < 0f && velocity <= -openTabsFlingPx)) && swipeUpAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE -> {
+                                    if (swipeUpAction == com.jhaiian.clint.browser.gestures.GestureAction.OPEN_TABS) {
+                                        onTabCountClick()
+                                        activity.showGestureFeedback(swipeUpAction.label)
+                                    } else {
+                                        activity.executeBrowserGesture(swipeUpAction)
+                                    }
+                                }
+                                (dy >= openTabsThresholdPx || (dy > 0f && velocity >= openTabsFlingPx)) && swipeDownAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE -> {
+                                    if (swipeDownAction == com.jhaiian.clint.browser.gestures.GestureAction.OPEN_TABS) {
+                                        onTabCountClick()
+                                        activity.showGestureFeedback(swipeDownAction.label)
+                                    } else {
+                                        activity.executeBrowserGesture(swipeDownAction)
+                                    }
+                                }
+                            }
+                        } else if (openTabsSwipeDirection != 0) {
+                            val distance = dy * openTabsSwipeDirection
+                            val fling = velocity * openTabsSwipeDirection
+                            if (distance >= openTabsThresholdPx || (distance > 0f && fling >= openTabsFlingPx)) onTabCountClick()
+                        }
                     }
                 )
         ) {
@@ -271,7 +374,7 @@ internal fun AddressBarRow(
                         )
                 ) {
                     Icon(
-                        imageVector = if (!hasSiteInfo) androidx.compose.material.icons.Icons.Filled.Search else if (isSecure) androidx.compose.material.icons.Icons.Filled.Lock else androidx.compose.material.icons.Icons.Filled.LockOpen,
+                        imageVector = if (!hasSiteInfo) Icons.Filled.Search else if (isSecure) Icons.Filled.Lock else Icons.Filled.LockOpen,
                         contentDescription = if (hasSiteInfo) stringResource(R.string.site_info_title) else null,
                         tint = colors.iconTint,
                         modifier = Modifier.size(20.dp)
@@ -320,7 +423,7 @@ internal fun AddressBarRow(
                             )
                         } else {
                             Icon(
-                                imageVector = androidx.compose.material.icons.Icons.Filled.Translate,
+                                imageVector = Icons.Filled.Translate,
                                 contentDescription = stringResource(R.string.translation_menu_translate),
                                 tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
                                 modifier = Modifier.size(20.dp)
@@ -329,6 +432,40 @@ internal fun AddressBarRow(
                     }
                 }
             }
+        }
+        if (LocalConfiguration.current.screenWidthDp >= 600) {
+            val state = activity.uiState
+            val shareEnabled = state.hasActiveUrl && !state.isHomePage
+            TabletNavIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+                enabled = state.canGoBack,
+                onClick = { activity.navGoBack() }
+            )
+            TabletNavIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = stringResource(R.string.forward),
+                enabled = state.canGoForward,
+                onClick = { activity.navGoForward() }
+            )
+            TabletNavIconButton(
+                icon = if (state.isPageLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                contentDescription = stringResource(R.string.refresh),
+                enabled = true,
+                onClick = { activity.navRefreshOrStop() }
+            )
+            TabletNavIconButton(
+                icon = if (state.isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                contentDescription = stringResource(R.string.content_desc_bookmark),
+                enabled = state.hasActiveUrl,
+                onClick = { activity.navToggleBookmark() }
+            )
+            TabletNavIconButton(
+                icon = Icons.Filled.Share,
+                contentDescription = stringResource(R.string.share_url),
+                enabled = shareEnabled,
+                onClick = { activity.onMenuShare() }
+            )
         }
         activity.uiState.toolbarLayout.visibleButtons.forEach { button ->
             when (button) {
@@ -356,7 +493,7 @@ internal fun AddressBarRow(
                                     .clickable(onClick = onMediaCaptureClick)
                             ) {
                                 Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.Filled.VideoLibrary,
+                                    imageVector = Icons.Filled.VideoLibrary,
                                     contentDescription = stringResource(R.string.menu_media_capture),
                                     tint = colors.iconTint,
                                     modifier = Modifier.size(20.dp)
@@ -383,6 +520,58 @@ internal fun AddressBarRow(
                                         textAlign = TextAlign.Center
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+                com.jhaiian.clint.browser.toolbar.ToolbarButton.DOWNLOADS -> {
+                    val downloads by com.jhaiian.clint.downloads.ClintDownloadManager.downloadsFlow.collectAsState()
+                    val pendingDownloadCount = downloads.count { it.status in com.jhaiian.clint.downloads.DownloadStatus.RUNNING_OR_QUEUED }
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 10.dp)
+                            .size(34.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clip(RoundedCornerShape(8.dp))
+                                .combinedClickable(
+                                    onClick = { activity.onMenuDownloads() },
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        activity.onMenuOpenDownloadSettings()
+                                    }
+                                )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Download,
+                                contentDescription = stringResource(R.string.menu_downloads),
+                                tint = colors.iconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        if (pendingDownloadCount > 0) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 2.dp, y = (-2).dp)
+                                    .defaultMinSize(minWidth = 13.dp)
+                                    .height(13.dp)
+                                    .clip(RoundedCornerShape(6.5.dp))
+                                    .background(colors.primary)
+                                    .padding(horizontal = 3.dp)
+                            ) {
+                                Text(
+                                    text = com.jhaiian.clint.ui.status.formatCompactCount(pendingDownloadCount.toLong()),
+                                    color = colors.onPrimary,
+                                    fontSize = 9.sp,
+                                    lineHeight = 9.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
@@ -443,6 +632,58 @@ private fun visiblePinnedExtensions(isIncognito: Boolean): List<ExtensionInfo> {
     if (pinnedIds.isEmpty()) return emptyList()
     return ClintExtensions.extensions.filter {
         it.id in pinnedIds && it.status == ExtensionStatus.ON && (!isIncognito || it.allowedInPrivate)
+    }
+}
+
+@Composable
+private fun TabletNavIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalClintColors.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .padding(start = 6.dp)
+            .size(34.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1.0f else 0.38f)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = colors.iconTint,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun TabletNavIconButton(
+    painter: androidx.compose.ui.graphics.painter.Painter,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalClintColors.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .padding(start = 6.dp)
+            .size(34.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1.0f else 0.38f)
+    ) {
+        Icon(
+            painter = painter,
+            contentDescription = contentDescription,
+            tint = colors.iconTint,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 

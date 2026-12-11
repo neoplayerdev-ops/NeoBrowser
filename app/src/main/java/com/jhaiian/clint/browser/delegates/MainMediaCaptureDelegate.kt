@@ -51,7 +51,7 @@ internal fun MainActivity.mountMediaCaptureDialog() {
     val tabId = tabManager.activeTab?.id ?: return
     val pageUrl = tabManager.activeTab?.webView?.url ?: ""
     val isYouTube = isYouTubeUrl(pageUrl)
-    if (isYouTube && openInYtdlnis(pageUrl)) return
+    if (!com.jhaiian.clint.BuildConfig.IS_GOOGLE_PLAY && isYouTube && openInYtdlnis(pageUrl)) return
     val pageTitle = tabManager.activeTab?.title?.takeIf { it.isNotBlank() } ?: pageUrl
     val theme = prefs.getString("app_theme", "system") ?: "system"
     val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
@@ -90,7 +90,7 @@ private const val YTDLNIS_PACKAGE = "com.deniscerri.ytdl"
 
 private const val YTDLNIS_DOWNLOAD_URL = "https://github.com/deniscerri/ytdlnis/releases/latest"
 
-private val YOUTUBE_DOMAINS = listOf("youtube.com", "youtu.be", "youtube-nocookie.com")
+private val YOUTUBE_DOMAINS = listOf("youtube.com", "youtu.be", "youtube-nocookie.com", "googlevideo.com")
 
 private fun isYouTubeUrl(url: String): Boolean {
     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false

@@ -189,8 +189,15 @@ internal fun MainActivity.setVideoRate(rate: Float) {
 
 internal fun MainActivity.setVideoFit(fit: VideoFit) {
     uiState.video.fit = fit
+    uiState.video.zoom = 1f
     VideoPlayerSettings.saveFit(this, fit)
     videoCommand("fit", "'${fit.key}'")
+}
+
+internal fun MainActivity.setVideoZoom(scale: Float) {
+    val clamped = scale.coerceIn(0.5f, 3.0f)
+    uiState.video.zoom = clamped
+    videoCommand("zoom", clamped.toString())
 }
 
 internal fun MainActivity.enterVideoTakeover(pip: Boolean) {
@@ -264,9 +271,23 @@ internal fun MainActivity.videoPlayerController(): VideoPlayerController = objec
     override fun skip(seconds: Int) = skipVideo(seconds)
     override fun setRate(rate: Float) = setVideoRate(rate)
     override fun setFit(fit: VideoFit) = setVideoFit(fit)
+    override fun setZoom(scale: Float) = setVideoZoom(scale)
     override fun enterPip() = enterVideoPip()
     override fun playInBackground() = playVideoInBackground()
-    override fun toggleRotation() = toggleVideoRotation()
+    override fun toggleRotation() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.BAKLAVA && resources.configuration.smallestScreenWidthDp >= 600) {
+            val next = (uiState.video.rotationDegrees + 270f) % 360f
+            uiState.video.rotationDegrees = next
+            videoCommand("rot", next.toInt().toString())
+        } else {
+            toggleVideoRotation()
+        }
+    }
+    override fun toggleMirror() {
+        val next = !uiState.video.mirrored
+        uiState.video.mirrored = next
+        videoCommand("mirror", if (next) "1" else "0")
+    }
     override fun brightness(): Float = videoBrightness()
     override fun setBrightness(value: Float) = setVideoBrightness(value)
     override fun selectQuality(id: String) {

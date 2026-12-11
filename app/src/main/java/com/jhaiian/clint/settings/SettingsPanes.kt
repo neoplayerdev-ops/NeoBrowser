@@ -944,7 +944,7 @@ fun DataSaverPane(activity: SettingsActivity) {
 }
 
 @Composable
-fun AccessibilityPane(activity: SettingsActivity) {
+fun AccessibilityPane(activity: SettingsActivity, onGesturesClick: () -> Unit) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val uiState = remember {
         AccessibilityUiState(
@@ -996,7 +996,8 @@ fun AccessibilityPane(activity: SettingsActivity) {
             uiState.forceZoom = newValue
             ClintGecko.applyForceZoom(activity)
         },
-        onColorFilterClick = { showColorFilterDialog = true }
+        onColorFilterClick = { showColorFilterDialog = true },
+        onGesturesClick = onGesturesClick
     )
 }
 
