@@ -29,7 +29,6 @@ import com.jhaiian.clint.ui.theme.ClintColors
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 private const val GITHUB_URL = "https://github.com/neoplayerdev-ops/ClintGecko"
-private const val KEEP_ANDROID_OPEN_URL = "https://keepandroidopen.org"
 private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 private const val APACHE_2_LICENSE_URL = "https://www.apache.org/licenses/LICENSE-2.0.txt"
 private const val GECKOVIEW_URL = "https://mozilla.github.io/geckoview/"
@@ -217,17 +216,6 @@ fun AboutScreen(
                 modifier = Modifier.padding(bottom = 10.dp)
             )
             AboutStandaloneLink(stringResource(R.string.about_github_url), colors) { onLinkClick(GITHUB_URL) }
-        }
-
-        AboutCard(stringResource(R.string.about_section_keep_android_open), colors) {
-            Text(
-                stringResource(R.string.about_keep_android_open_text),
-                color = colors.onSurface,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                modifier = Modifier.padding(bottom = 10.dp)
-            )
-            AboutStandaloneLink(stringResource(R.string.about_keep_android_open_url), colors) { onLinkClick(KEEP_ANDROID_OPEN_URL) }
         }
 
         AboutCard(stringResource(R.string.about_section_legal), colors) {

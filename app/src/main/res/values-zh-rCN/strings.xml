@@ -267,9 +267,6 @@
     <string name="about_license_link_label">查看 GPL v3.0 开源协议 \u2197</string>
     <string name="about_opensource_text">完整源代码已公开发布在 GitHub 上。欢迎提交代码贡献、错误反馈以及新功能建议。</string>
     <string name="about_github_url">github.com/neoplayerdev-ops/NeoBrowserGecko \u2197</string>
-    <string name="about_section_keep_android_open">捍卫 Android 开放生态</string>
-    <string name="about_keep_android_open_text">Google 正在推行强制性开发者身份验证政策，这严重威胁到了 Android 上的侧载自由以及包括此类应用在内的独立应用生态。了解更多详情并发出您的呼吁。</string>
-    <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
     <string name="support_clint_title">支持 NeoBrowser</string>
     <string name="support_clint_summary">帮助 NeoBrowser 永久保持免费。欢迎通过以下方式向开发者提供赞助</string>
     <string name="support_clint_view_supporters_title">敬请期待</string>
