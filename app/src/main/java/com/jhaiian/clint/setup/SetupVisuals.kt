@@ -297,8 +297,8 @@ internal fun ClintMarkHero(modifier: Modifier = Modifier) {
 internal fun ClintMarkSmall(modifier: Modifier = Modifier, color: Color = LocalClintColors.current.primary) {
     val spin = rememberLoopClock(14000, "mark_small_spin")
     Canvas(modifier) {
-        val radius = size.minDimension / 2f * (22f / 32f)
-        drawClintMark(center = Offset(center.x, center.y + radius * 0.06f), radius = radius, color = color, spin = spin.value)
+        val radius = size.minDimension / 2f * 0.72f
+        drawClintMark(center = center, radius = radius, color = color, spin = spin.value)
     }
 }
 
