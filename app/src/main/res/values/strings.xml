@@ -272,7 +272,7 @@
     <string name="about_opensource_text">The full source code is publicly available on GitHub. Contributions, bug reports, and feature requests are welcome.</string>
     <string name="about_github_url">github.com/neoplayerdev-ops/NeoBrowserGecko \u2197</string>
     <string name="support_clint_title">Support NeoBrowser</string>
-    <string name="support_clint_summary">Help keep NeoBrowser ad-free forever</string>
+    <string name="support_clint_summary">Help keep NeoBrowser updated forever</string>
     <string name="support_clint_view_supporters_title">Coming Soon</string>
     <string name="support_clint_view_supporters_summary">This section is reserved for future updates</string>
     <string name="support_clint_markdown"></string>
