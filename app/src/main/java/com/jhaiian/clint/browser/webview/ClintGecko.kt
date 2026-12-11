@@ -795,7 +795,7 @@ object ClintGecko {
                 context,
                 if (com.jhaiian.clint.ui.theme.ThemeMode.isLight(theme)) "light" else "dark",
                 prefs.getString("accent_color", "material_you") ?: "material_you",
-                prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+                prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
             ).primary
         }.getOrDefault(0xFF3F6FD8.toInt())
         return JSONArray()

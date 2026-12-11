@@ -268,7 +268,7 @@ object CustomThemeRepository {
     fun createFromCurrent(context: Context, name: String): CustomTheme {
         val prefs = prefs(context)
         val accent = prefs.getString("accent_color", "material_you") ?: "material_you"
-        val intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val intensity = prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
         val existing = if (isCustomAccent(accent)) find(context, customThemeId(accent)) else null
         return if (existing != null) {
             CustomTheme(newId(), name, existing.light, existing.dark)

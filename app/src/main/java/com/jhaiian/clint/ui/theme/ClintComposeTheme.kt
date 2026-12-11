@@ -84,7 +84,7 @@ fun ClintComposeTheme(theme: String, content: @Composable () -> Unit) {
     val resolvedTheme = if (isLightTheme) "light" else "dark"
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val accent = prefs.getString("accent_color", "material_you") ?: "material_you"
-    val intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+    val intensity = prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
 
     val revision = prefs.getLong(CUSTOM_THEME_REVISION_PREF, 0L)
 

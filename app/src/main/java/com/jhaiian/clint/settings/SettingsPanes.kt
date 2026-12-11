@@ -150,7 +150,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         LookAndFeelUiState(
             initialTheme = prefs.getString("app_theme", "system") ?: "system",
             initialAccent = prefs.getString("accent_color", "material_you") ?: "material_you",
-            initialIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint",
+            initialIntensity = prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode",
             initialLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM,
             initialScrollHideMode = prefs.getString("scroll_hide_mode", "off") ?: "off",
             initialAddressBarPosition = prefs.getString("address_bar_position", "top") ?: "top",

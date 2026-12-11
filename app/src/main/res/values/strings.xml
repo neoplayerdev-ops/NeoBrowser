@@ -274,8 +274,8 @@
     <string name="about_section_keep_android_open">KEEP ANDROID OPEN</string>
     <string name="about_keep_android_open_text">Google is rolling out a mandatory developer identity verification requirement that threatens sideloading and independent app ecosystems on Android, including apps like this one. Learn more and add your voice.</string>
     <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
-    <string name="support_clint_title">Featured</string>
-    <string name="support_clint_summary">Ad-free forever, coming soon</string>
+    <string name="support_clint_title">Support NeoBrowser</string>
+    <string name="support_clint_summary">Help keep NeoBrowser ad-free forever</string>
     <string name="support_clint_view_supporters_title">Coming Soon</string>
     <string name="support_clint_view_supporters_summary">This section is reserved for future updates</string>
     <string name="support_clint_markdown"></string>

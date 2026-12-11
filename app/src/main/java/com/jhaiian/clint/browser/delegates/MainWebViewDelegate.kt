@@ -183,7 +183,7 @@ internal fun MainActivity.applyWebDarkMode(webView: ClintWebView) {
         this,
         if (ThemeMode.isLight(theme)) "light" else "dark",
         prefs.getString("accent_color", "material_you") ?: "material_you",
-        prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
     )
     webView.setLoadingBackground(chrome.background, true)
     ClintGecko.setDarkMode(

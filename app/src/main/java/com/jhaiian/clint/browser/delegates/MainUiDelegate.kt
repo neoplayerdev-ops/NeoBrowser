@@ -496,7 +496,7 @@ internal fun MainActivity.updateSwipeRefreshColors(isIncognito: Boolean) {
         this,
         if (com.jhaiian.clint.ui.theme.ThemeMode.isLight(prefs.getString("app_theme", "system") ?: "system")) "light" else "dark",
         prefs.getString("accent_color", "material_you") ?: "material_you",
-        prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
     )
     swipeRefreshView.setProgressBackgroundColorSchemeColor(chrome.cardBackground)
     swipeRefreshView.setColorSchemeColors(chrome.primary)

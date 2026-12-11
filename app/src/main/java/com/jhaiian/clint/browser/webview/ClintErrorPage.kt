@@ -244,7 +244,7 @@ internal object ClintErrorPage {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val theme = prefs.getString("app_theme", ThemeMode.SYSTEM) ?: ThemeMode.SYSTEM
         val accent = prefs.getString("accent_color", "material_you") ?: "material_you"
-        val intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val intensity = prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
         val palette = when (theme) {
             ThemeMode.LIGHT -> ":root{${cssVars(resolveClintColors(context, true, accent, intensity))}}"
             ThemeMode.DARK -> ":root{${cssVars(resolveClintColors(context, false, accent, intensity))}}"

@@ -23,7 +23,7 @@ class SetupUiState(
 
     var theme by mutableStateOf("system")
     var accent by mutableStateOf("material_you")
-    var intensity by mutableStateOf("soft_tint")
+    var intensity by mutableStateOf("pure_mode")
     var language by mutableStateOf("system")
     var showAllAccents by mutableStateOf(false)
 

@@ -61,7 +61,7 @@ abstract class ClintActivity : AppCompatActivity() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         appliedTheme = prefs.getString("app_theme", "system") ?: "system"
         appliedAccent = prefs.getString("accent_color", "material_you") ?: "material_you"
-        appliedIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        appliedIntensity = prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
         appliedLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
         appliedCustomRevision = prefs.getLong(CUSTOM_THEME_REVISION_PREF, 0L)
         appliedSystemDark = ThemeMode.isSystemDark()
@@ -94,7 +94,7 @@ abstract class ClintActivity : AppCompatActivity() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val currentTheme = prefs.getString("app_theme", "system") ?: "system"
         val currentAccent = prefs.getString("accent_color", "material_you") ?: "material_you"
-        val currentIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val currentIntensity = prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
         val currentLanguage = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
         val currentRevision = prefs.getLong(CUSTOM_THEME_REVISION_PREF, 0L)
         if (currentTheme != appliedTheme || currentAccent != appliedAccent || currentIntensity != appliedIntensity || currentRevision != appliedCustomRevision || currentLanguage != appliedLanguage) {
@@ -115,7 +115,7 @@ abstract class ClintActivity : AppCompatActivity() {
     private fun applyWindowChrome() {
         val theme = appliedTheme ?: "system"
         val accent = appliedAccent ?: "material_you"
-        val intensity = appliedIntensity ?: "soft_tint"
+        val intensity = appliedIntensity ?: "pure_mode"
         if (translucentWindow) {
             window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
             return
@@ -144,9 +144,9 @@ abstract class ClintActivity : AppCompatActivity() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val current = prefs.getString("accent_color", "material_you") ?: "material_you"
         if (current == newAccent) return
-        val currentIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val currentIntensity = prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
         if (currentIntensity == "strong_tint" && newAccent != "purple" && newAccent != "deep_purple" && newAccent != "royal_purple" && newAccent != "amethyst" && newAccent != "lavender" && newAccent != "teal" && newAccent != "pink" && newAccent != "indigo" && newAccent != "cyan" && newAccent != "amber" && newAccent != "mint" && newAccent != "crimson" && newAccent != "slate" && newAccent != "graphite" && newAccent != "obsidian" && newAccent != "onyx" && newAccent != "coral" && newAccent != "midnight" && newAccent != "sepia" && newAccent != "forest" && newAccent != "plum" && newAccent != "sand" && newAccent != "ruby" && newAccent != "sky" && newAccent != "charcoal" && newAccent != "peach" && newAccent != "emerald" && newAccent != "blue" && newAccent != "yellow" && newAccent != "lemon" && newAccent != "gold" && newAccent != "red" && newAccent != "green" && newAccent != "orange" && newAccent != "deep_orange" && newAccent != "tangerine" && newAccent != "apricot" && newAccent != "copper" && newAccent != "scarlet" && newAccent != "lime" && newAccent != "olive" && newAccent != "default" && newAccent != "material_you" && newAccent != "violet" && newAccent != "titanium" && newAccent != "azure" && newAccent != "mustard" && newAccent != "burgundy" && newAccent != "terracotta" && newAccent != "sage") {
-            prefs.edit().putString("surface_intensity", "soft_tint").apply()
+            prefs.edit().putString("surface_intensity", "pure_mode").apply()
         }
         captureScreenBitmap()
         prefs.edit().putString("accent_color", newAccent).commit()
@@ -156,7 +156,7 @@ abstract class ClintActivity : AppCompatActivity() {
 
     fun captureAndApplySurfaceIntensity(newIntensity: String) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val current = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val current = prefs.getString("surface_intensity", "pure_mode") ?: "pure_mode"
         if (current == newIntensity) return
         captureScreenBitmap()
         prefs.edit().putString("surface_intensity", newIntensity).commit()
