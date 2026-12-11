@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="192dp"
+    android:height="192dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer orbital ring -->
+    <path
+        android:pathData="M54,24 A30,30 0 1,1 53.9,24 Z"
+        android:fillColor="#0B1220"
+        android:strokeColor="#2563EB"
+        android:strokeWidth="3.8" />
+
+    <!-- Accent orbital arc -->
+    <path
+        android:pathData="M28,40 A30,30 0 0,1 77,34"
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round" />
+
+    <!-- Geometric N lettermark -->
+    <path
+        android:pathData="M40,71 L40,37 L68,71 L68,37"
+        android:fillColor="#00000000"
+        android:strokeColor="#F8FAFC"
+        android:strokeWidth="5.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- North/Spark dot -->
+    <path
+        android:pathData="M77,34 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0"
+        android:fillColor="#38BDF8" />
+</vector>
