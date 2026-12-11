@@ -75,7 +75,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -739,7 +738,6 @@ internal fun HomeHero(
                     Image(
                         painter = painterResource(R.drawable.ic_clint_logo),
                         contentDescription = null,
-                        colorFilter = ColorFilter.tint(colors.primary),
                         modifier = Modifier.size(if (compact) 40.dp else 52.dp)
                     )
                 }
@@ -1088,7 +1086,6 @@ private fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: Bo
                         Image(
                             painter = painterResource(R.drawable.ic_clint_logo),
                             contentDescription = null,
-                            colorFilter = ColorFilter.tint(colors.primary),
                             modifier = Modifier.size(if (compact) 40.dp else 54.dp)
                         )
                     }

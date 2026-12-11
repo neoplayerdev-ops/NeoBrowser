@@ -72,7 +72,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
@@ -569,7 +568,6 @@ private fun MockHero(greeting: String) {
                 Image(
                     painter = painterResource(R.drawable.ic_clint_logo),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(colors.primary),
                     modifier = Modifier.size(40.dp)
                 )
             }
