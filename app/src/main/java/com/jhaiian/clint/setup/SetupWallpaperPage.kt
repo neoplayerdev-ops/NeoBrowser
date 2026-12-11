@@ -198,13 +198,13 @@ internal fun SetupWallpaperPage(state: SetupUiState, metrics: PageMetrics, scrol
 @Composable
 private fun SetupWallpaperHeroPreview(spec: WallpaperSpec?, height: Dp, modifier: Modifier = Modifier) {
     val colors = LocalClintColors.current
-    val previewHeight = height.coerceIn(184.dp, 240.dp)
-    val previewWidth = previewHeight * 0.62f
+    val previewHeight = (height * 1.18f).coerceIn(240.dp, 320.dp)
+    val previewWidth = previewHeight * 0.58f
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         border = BorderStroke(2.dp, colors.divider),
-        shadowElevation = 6.dp,
+        shadowElevation = 8.dp,
         color = colors.background,
         modifier = modifier.size(previewWidth, previewHeight)
     ) {
@@ -223,42 +223,42 @@ private fun SetupWallpaperHeroPreview(spec: WallpaperSpec?, height: Dp, modifier
                 )
             }
             Column(
-                modifier = Modifier.fillMaxSize().padding(12.dp),
+                modifier = Modifier.fillMaxSize().padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = stringResource(R.string.app_name),
                     color = colors.onSurface,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
                 Surface(
                     color = colors.addressBarColor,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, colors.divider),
-                    modifier = Modifier.fillMaxWidth().height(26.dp)
+                    modifier = Modifier.fillMaxWidth().height(30.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Search,
                             contentDescription = null,
                             tint = colors.primary,
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     repeat(3) {
                         Box(
                             modifier = Modifier
-                                .size(20.dp)
-                                .clip(RoundedCornerShape(6.dp))
+                                .size(24.dp)
+                                .clip(RoundedCornerShape(7.dp))
                                 .background(colors.cardBackground.copy(alpha = 0.86f))
                         )
                     }
