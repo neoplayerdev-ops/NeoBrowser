@@ -92,7 +92,7 @@ internal fun SetupWallpaperPage(state: SetupUiState, metrics: PageMetrics, scrol
         scrollState,
         hero = { heroModifier ->
             Box(
-                modifier = heroModifier,
+                modifier = heroModifier.padding(top = 18.dp, bottom = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 SetupWallpaperHeroPreview(
@@ -198,7 +198,7 @@ internal fun SetupWallpaperPage(state: SetupUiState, metrics: PageMetrics, scrol
 @Composable
 private fun SetupWallpaperHeroPreview(spec: WallpaperSpec?, height: Dp, modifier: Modifier = Modifier) {
     val colors = LocalClintColors.current
-    val previewHeight = (height * 1.18f).coerceIn(240.dp, 320.dp)
+    val previewHeight = (height * 1.05f).coerceIn(210.dp, 275.dp)
     val previewWidth = previewHeight * 0.58f
 
     Surface(
