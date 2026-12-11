@@ -163,7 +163,9 @@ private fun DrawScope.drawClintMark(
     chevron: Float = 1f,
     spin: Float = 0f
 ) {
-    val u = radius / 22f
+    val u = radius / 30f
+
+    // 1. 外层轨道主圆环（跟随主题色，带描边动画）
     if (circle > 0f) {
         drawArc(
             color = color,
@@ -175,48 +177,51 @@ private fun DrawScope.drawClintMark(
             style = Stroke(width = 3.8f * u, cap = StrokeCap.Round)
         )
     }
+
+    // 2. 动态旋转的高亮星轨弧线 & 闪烁星点
     if (equator > 0f) {
-        drawLine(color, Offset(center.x - radius * equator, center.y), Offset(center.x + radius * equator, center.y), 2.7f * u, StrokeCap.Round)
-    }
-    if (meridians > 0f) {
-        for (k in 0 until 3) {
-            val raw = spin * TAU + k * TAU / 3f + PI.toFloat() / 5f
-            val lambda = ((raw + PI.toFloat()) % TAU + TAU) % TAU - PI.toFloat()
-            val facing = cos(lambda)
-            if (facing <= 0f) continue
-            val offset = 2f * radius * sin(lambda)
-            val path = Path().apply {
-                moveTo(center.x, center.y - radius)
-                quadraticTo(center.x + offset, center.y, center.x, center.y + radius)
-            }
-            drawPath(path, color.copy(alpha = color.alpha * meridians * facing.pow(0.6f)), style = Stroke(width = 2.7f * u, cap = StrokeCap.Round))
+        val arcRadius = radius * 1.12f
+        val startDeg = -140f + spin * 360f
+        val sweepDeg = 96f * equator
+        drawArc(
+            color = color.copy(alpha = color.alpha * 0.70f),
+            startAngle = startDeg,
+            sweepAngle = sweepDeg,
+            useCenter = false,
+            topLeft = Offset(center.x - arcRadius, center.y - arcRadius),
+            size = Size(arcRadius * 2f, arcRadius * 2f),
+            style = Stroke(width = 4.2f * u, cap = StrokeCap.Round)
+        )
+        if (pointer > 0f) {
+            val dotRad = Math.toRadians((startDeg + sweepDeg).toDouble())
+            val dotPos = Offset(
+                center.x + (arcRadius * cos(dotRad)).toFloat(),
+                center.y + (arcRadius * sin(dotRad)).toFloat()
+            )
+            drawCircle(color = color, radius = 3.5f * u * pointer, center = dotPos)
         }
     }
-    if (axis > 0f) {
-        drawLine(color, Offset(center.x, center.y - 22f * u * axis), Offset(center.x, center.y + 26f * u * axis), 2.7f * u, StrokeCap.Round)
-    }
-    if (pointer > 0f) {
-        scale(pointer, Offset(center.x, center.y - 24f * u)) {
-            val tri = Path().apply {
-                moveTo(center.x, center.y - 32f * u)
-                lineTo(center.x - 9f * u, center.y - 22f * u)
-                lineTo(center.x + 9f * u, center.y - 22f * u)
-                close()
-            }
-            drawPath(tri, color)
-        }
-    }
-    if (chevron > 0f) {
-        val path = Path().apply {
-            moveTo(center.x - 4f * u, center.y + 26f * u)
-            lineTo(center.x, center.y + 30f * u)
-            lineTo(center.x + 4f * u, center.y + 26f * u)
+
+    // 3. NeoBrowser 几何 N 标志（与 ic_clint_logo 矢量结构一致，支持入场描边动画）
+    val nProgress = maxOf(axis, meridians, chevron, circle).coerceIn(0f, 1f)
+    if (nProgress > 0f) {
+        val halfW = 14f * u
+        val halfH = 17f * u
+        val nPath = Path().apply {
+            moveTo(center.x - halfW, center.y + halfH)
+            lineTo(center.x - halfW, center.y - halfH)
+            lineTo(center.x + halfW, center.y + halfH)
+            lineTo(center.x + halfW, center.y - halfH)
         }
         val measure = PathMeasure()
-        measure.setPath(path, false)
+        measure.setPath(nPath, false)
         val segment = Path()
-        measure.getSegment(0f, measure.length * chevron.coerceIn(0f, 1f), segment, true)
-        drawPath(segment, color, style = Stroke(width = 2.4f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        measure.getSegment(0f, measure.length * nProgress, segment, true)
+        drawPath(
+            segment,
+            color = color,
+            style = Stroke(width = 5.2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
     }
 }
 
