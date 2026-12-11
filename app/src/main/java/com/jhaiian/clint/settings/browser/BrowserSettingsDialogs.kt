@@ -115,12 +115,12 @@ fun SearchEngineDialog(
         data class EngineOption(val key: String, val titleRes: Int, val descRes: Int, val showDefault: Boolean)
         listOf(
             EngineOption("bing", R.string.engine_bing, R.string.engine_bing_desc, true),
-            EngineOption("baidu", R.string.engine_baidu, R.string.engine_baidu_desc, false),
-            EngineOption("sogou", R.string.engine_sogou, R.string.engine_sogou_desc, false),
+            EngineOption("google", R.string.engine_google, R.string.engine_google_desc, false),
             EngineOption("duckduckgo", R.string.engine_duckduckgo, R.string.engine_duckduckgo_desc, false),
             EngineOption("brave", R.string.engine_brave, R.string.engine_brave_desc, false),
             EngineOption("ecosia", R.string.engine_ecosia, R.string.engine_ecosia_desc, false),
-            EngineOption("google", R.string.engine_google, R.string.engine_google_desc, false)
+            EngineOption("baidu", R.string.engine_baidu, R.string.engine_baidu_desc, false),
+            EngineOption("sogou", R.string.engine_sogou, R.string.engine_sogou_desc, false)
         ).forEach { option ->
             val sel = selected == option.key
             SelectableCard(
@@ -210,9 +210,9 @@ fun SearchSuggestionsApiDialog(
         data class SuggestionsApiOption(val key: String, val titleRes: Int, val descRes: Int, val showDefault: Boolean)
         listOf(
             SuggestionsApiOption("bing", R.string.engine_bing, R.string.suggestions_api_bing_desc, true),
-            SuggestionsApiOption("baidu", R.string.engine_baidu, R.string.suggestions_api_baidu_desc, false),
-            SuggestionsApiOption("duckduckgo", R.string.engine_duckduckgo, R.string.suggestions_api_duckduckgo_desc, false),
             SuggestionsApiOption("google", R.string.engine_google, R.string.suggestions_api_google_desc, false),
+            SuggestionsApiOption("duckduckgo", R.string.engine_duckduckgo, R.string.suggestions_api_duckduckgo_desc, false),
+            SuggestionsApiOption("baidu", R.string.engine_baidu, R.string.suggestions_api_baidu_desc, false),
             SuggestionsApiOption("off", R.string.suggestions_api_off, R.string.suggestions_api_off_desc, false)
         ).forEach { option ->
             val sel = selected == option.key

@@ -199,12 +199,12 @@ private data class SetupEngine(val key: String, val titleRes: Int, val descRes: 
 
 private val SetupEngines = listOf(
     SetupEngine("bing", R.string.engine_bing, R.string.engine_bing_desc, "https://cn.bing.com", true),
-    SetupEngine("baidu", R.string.engine_baidu, R.string.engine_baidu_desc, "https://www.baidu.com", false),
-    SetupEngine("sogou", R.string.engine_sogou, R.string.engine_sogou_desc, "https://www.sogou.com", false),
+    SetupEngine("google", R.string.engine_google, R.string.engine_google_desc, "https://www.google.com", false),
     SetupEngine("duckduckgo", R.string.engine_duckduckgo, R.string.engine_duckduckgo_desc, "https://duckduckgo.com", false),
     SetupEngine("brave", R.string.engine_brave, R.string.engine_brave_desc, "https://search.brave.com", false),
     SetupEngine("ecosia", R.string.engine_ecosia, R.string.engine_ecosia_desc, "https://www.ecosia.org", false),
-    SetupEngine("google", R.string.engine_google, R.string.engine_google_desc, "https://www.google.com", false)
+    SetupEngine("baidu", R.string.engine_baidu, R.string.engine_baidu_desc, "https://www.baidu.com", false),
+    SetupEngine("sogou", R.string.engine_sogou, R.string.engine_sogou_desc, "https://www.sogou.com", false)
 )
 
 internal fun engineHomeUrl(state: SetupUiState): String =

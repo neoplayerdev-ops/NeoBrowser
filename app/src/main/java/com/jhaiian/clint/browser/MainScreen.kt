@@ -323,12 +323,12 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             val customEngine = customSearchEngineName(activity.prefs, state.isIncognito)
             val engines = buildList {
                 add(SearchEngineOption("bing", engineDisplayName("bing", customEngine), "https://cn.bing.com"))
-                add(SearchEngineOption("baidu", engineDisplayName("baidu", customEngine), "https://www.baidu.com"))
-                add(SearchEngineOption("sogou", engineDisplayName("sogou", customEngine), "https://www.sogou.com"))
+                add(SearchEngineOption("google", engineDisplayName("google", customEngine), "https://www.google.com"))
                 add(SearchEngineOption("duckduckgo", engineDisplayName("duckduckgo", customEngine), "https://duckduckgo.com"))
                 add(SearchEngineOption("brave", engineDisplayName("brave", customEngine), "https://search.brave.com"))
                 add(SearchEngineOption("ecosia", engineDisplayName("ecosia", customEngine), "https://www.ecosia.org"))
-                add(SearchEngineOption("google", engineDisplayName("google", customEngine), "https://www.google.com"))
+                add(SearchEngineOption("baidu", engineDisplayName("baidu", customEngine), "https://www.baidu.com"))
+                add(SearchEngineOption("sogou", engineDisplayName("sogou", customEngine), "https://www.sogou.com"))
                 customSearchEngines(activity.prefs).filter { it.hasSearch }.forEach {
                     add(SearchEngineOption(it.key, it.name, searchHomeUrlFor(activity.prefs, it.key)))
                 }
