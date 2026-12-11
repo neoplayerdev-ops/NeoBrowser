@@ -65,6 +65,7 @@ import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 internal const val DEST_LOOK_AND_FEEL = "look_and_feel"
+internal const val DEST_WALLPAPER = "wallpaper"
 internal const val DEST_BROWSER = "browser"
 internal const val DEST_PRIVACY = "privacy"
 internal const val DEST_SITE_SETTINGS = "site_settings"
@@ -333,7 +334,8 @@ private fun SettingsDetailPane(
         Box(Modifier.weight(1f)) {
             CompositionLocalProvider(LocalSettingsSearchTarget provides searchTarget) {
                 when (destination) {
-                    DEST_LOOK_AND_FEEL -> LookAndFeelPane(activity)
+                    DEST_LOOK_AND_FEEL -> LookAndFeelPane(activity, onWallpaperClick = { onNavigate(DEST_WALLPAPER) })
+                    DEST_WALLPAPER -> com.jhaiian.clint.settings.browser.WallpaperSettingsPane(activity)
                     DEST_ACCESSIBILITY -> AccessibilityPane(activity, onGesturesClick = { onNavigate(DEST_GESTURES) })
                     DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) }, onHomepageClick = { onNavigate(DEST_HOMEPAGE) }, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) }, onVideoPlayerClick = { onNavigate(DEST_VIDEO_PLAYER) })
                     DEST_PRIVACY -> PrivacySettingsPane(activity)
@@ -361,7 +363,7 @@ private fun SettingsDetailPane(
 }
 
 private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destination) {
-    DEST_LOOK_AND_FEEL -> MainSettingsEntry.LOOK_AND_FEEL
+    DEST_LOOK_AND_FEEL, DEST_WALLPAPER -> MainSettingsEntry.LOOK_AND_FEEL
     DEST_ACCESSIBILITY, DEST_GESTURES -> MainSettingsEntry.ACCESSIBILITY
     DEST_BROWSER -> MainSettingsEntry.BROWSER
     DEST_PRIVACY -> MainSettingsEntry.PRIVACY
@@ -381,6 +383,7 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
 }
 
 private fun parentDestination(destination: String): String? = when (destination) {
+    DEST_WALLPAPER -> DEST_LOOK_AND_FEEL
     DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER -> DEST_BROWSER
     DEST_GESTURES -> DEST_ACCESSIBILITY
     DEST_DOWNLOAD_APPEARANCE -> DEST_DOWNLOADS
@@ -389,6 +392,7 @@ private fun parentDestination(destination: String): String? = when (destination)
 
 private fun destinationTitleRes(destination: String): Int = when (destination) {
     DEST_LOOK_AND_FEEL -> R.string.look_and_feel
+    DEST_WALLPAPER -> R.string.wallpaper_settings_title
     DEST_ACCESSIBILITY -> R.string.accessibility_title
     DEST_BROWSER -> R.string.browser_settings
     DEST_PRIVACY -> R.string.privacy_settings

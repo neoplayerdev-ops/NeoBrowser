@@ -55,9 +55,10 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -75,6 +76,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -88,12 +90,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.AddressBarPosition
 import com.jhaiian.clint.browser.MainActivity
@@ -171,7 +177,14 @@ internal suspend fun loadHomeTiles(context: Context, profileId: String?): List<H
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifier: Modifier = Modifier) {
+internal fun ClintHomeScreen(
+    activity: MainActivity,
+    state: MainUiState,
+    modifier: Modifier = Modifier,
+    isWallpaperActive: Boolean = true,
+    contentTopPadding: Dp = 0.dp,
+    contentBottomPadding: Dp = 0.dp
+) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
     val isIncognito = state.isIncognito
@@ -232,20 +245,25 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
 
     val design = if (isIncognito && layout.design == HOMEPAGE_DESIGN_IMAGE) HOMEPAGE_DESIGN_PLAIN else layout.design
     val darkImage = layout.imageSeparateDark && !colors.isLight
-    val bgImage by produceState<ImageBitmap?>(null, design, layout.imageVersion, refreshTick, profileId, darkImage, layout.imageBlur) {
-        value = if (design == HOMEPAGE_DESIGN_IMAGE) {
-            withContext(Dispatchers.IO) { loadHomepageBackground(context, profileId, darkImage, layout.imageBlur) }
+    val wallpaperSpec = remember(design, layout.imageVersion, refreshTick, profileId, darkImage) {
+        if (design == HOMEPAGE_DESIGN_IMAGE) {
+            resolveHomepageWallpaper(context, activity.prefs, profileId, darkImage)
         } else null
     }
     val bgAlpha by animateFloatAsState(
-        targetValue = if (bgImage != null) 1f else 0f,
+        targetValue = if (wallpaperSpec != null) 1f else 0f,
         animationSpec = tween(320),
         label = "homeBackground"
     )
     val cardAlpha = (if (design == HOMEPAGE_DESIGN_IMAGE) 0.86f else 1f) * layout.cardOpacity / 100f
-    val dimFactor = layout.imageDim / 100f
-    val scrimTop = (if (colors.isLight) 0.60f else 0.55f) * dimFactor
-    val scrimBottom = (if (colors.isLight) 0.84f else 0.80f) * dimFactor
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val captureThumbnail: suspend () -> Unit = {
         val tabId = state.activeTabId
         if (tabId != null) {
@@ -255,7 +273,7 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
             }
         }
     }
-    LaunchedEffect(state.activeTabId, isIncognito, design, bgImage, tiles, recent, iconVersion, refreshTick, colors.background, layout) {
+    LaunchedEffect(state.activeTabId, isIncognito, design, wallpaperSpec, tiles, recent, iconVersion, refreshTick, colors.background, layout) {
         delay(800)
         captureThumbnail()
     }
@@ -373,37 +391,21 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
             )
             .pointerInput(Unit) {}
     ) {
-        bgImage?.let { bitmap ->
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clipToBounds()
-                    .graphicsLayer {
-                        alpha = bgAlpha
-                        if (layout.imageParallax) {
-                            scaleX = 1.15f
-                            scaleY = 1.15f
-                            translationY = -(scrollState.value * 0.15f).coerceAtMost(size.height * 0.07f)
-                        }
-                    }
+        wallpaperSpec?.let { spec ->
+            HomeWallpaperLayer(
+                spec = spec,
+                colors = colors,
+                imageDim = layout.imageDim,
+                fullBrightness = layout.fullBrightness,
+                imageBlur = layout.imageBlur,
+                imageParallax = layout.imageParallax,
+                scrollOffsetPx = scrollState.value.toFloat(),
+                isActive = isWallpaperActive,
+                alpha = bgAlpha
             )
-            if (!layout.fullBrightness && dimFactor > 0f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = bgAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(colors.background.copy(alpha = scrimTop), colors.background.copy(alpha = scrimBottom))
-                            )
-                        )
-                )
-            }
         }
-        val viewportHeight = maxHeight
+        val textShadow = homeTextShadow(wallpaperSpec != null, layout.fullBrightness, layout.imageDim, colors.isLight)
+        val viewportHeight = (maxHeight - contentTopPadding - contentBottomPadding).coerceAtLeast(240.dp)
         val compact = viewportHeight < 480.dp
         val maxContent = if (isDesktop) DesktopContentMaxWidth else ContentMaxWidth
         val contentWidth = if (maxWidth < maxContent) maxWidth else maxContent
@@ -431,6 +433,11 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         val tileWidth = if (isDesktop) 128.dp else 84.dp
         val columns = if (layout.columns > 0) layout.columns else (gridWidth / tileWidth).toInt().coerceIn(if (isDesktop) 2 else 3, 6)
         val actionsPerRow = if (contentWidth >= 520.dp) 4 else 2
+        val mobileActionsPerRow = when {
+            contentWidth < 300.dp -> 2
+            contentWidth < 360.dp -> 3
+            else -> 4
+        }
         val heroStyle = if (isIncognito) HOMEPAGE_HERO_FULL else layout.heroStyle
         val showHero = heroStyle != HOMEPAGE_HERO_NONE
         val heroTitle = layout.title.ifBlank { stringResource(R.string.app_name) }
@@ -480,7 +487,7 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                 } else {
                     HomeSearchPill(hint = hint, onClick = openSearch, onVoice = openVoice, corner = searchCorner, showVoice = layout.showVoice)
                 }
-                HOMEPAGE_BLOCK_ACTIONS -> if (isDesktop) HomeDesktopActions(actions, actionsPerRow) else HomeQuickActions(actions)
+                HOMEPAGE_BLOCK_ACTIONS -> if (isDesktop) HomeDesktopActions(actions, actionsPerRow) else HomeQuickActions(actions, mobileActionsPerRow, textShadow)
                 HOMEPAGE_BLOCK_FAVORITES -> favoritesSection()
                 HOMEPAGE_BLOCK_RECENT -> recentSection()
                 else -> HomeWidgets(
@@ -512,7 +519,9 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                 }
             },
             state = pullState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = contentTopPadding, bottom = contentBottomPadding),
             indicator = {
                 PullToRefreshDefaults.Indicator(
                     state = pullState,
@@ -561,7 +570,8 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                                 compact = compact,
                                 greeting = heroGreeting,
                                 style = heroStyle,
-                                title = heroTitle
+                                title = heroTitle,
+                                textShadow = textShadow
                             )
                             Spacer(Modifier.height(if (compact) 16.dp else 28.dp))
                         }
@@ -683,7 +693,15 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
 }
 
 @Composable
-internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, style: String, title: String) {
+internal fun HomeHero(
+    isIncognito: Boolean,
+    showGlow: Boolean,
+    compact: Boolean,
+    greeting: String,
+    style: String,
+    title: String,
+    textShadow: Shadow? = null
+) {
     val colors = LocalClintColors.current
     val glowSize = if (compact) 72.dp else 96.dp
     val cardSize = if (compact) 52.dp else 68.dp
@@ -748,7 +766,8 @@ internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean,
                     text = greeting,
                     color = colors.secondaryText,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    style = TextStyle(shadow = textShadow)
                 )
             }
             Text(
@@ -757,7 +776,8 @@ internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean,
                 fontSize = if (compact) 28.sp else 36.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                letterSpacing = (-0.5).sp
+                letterSpacing = (-0.5).sp,
+                style = TextStyle(shadow = textShadow)
             )
         }
     }
@@ -815,10 +835,10 @@ internal fun HomeSearchPill(
 }
 
 @Composable
-internal fun HomeQuickActions(actions: List<HomeAction>) {
+internal fun HomeQuickActions(actions: List<HomeAction>, perRow: Int = 4, textShadow: Shadow? = null) {
     val colors = LocalClintColors.current
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        actions.chunked(4).forEach { rowActions ->
+        actions.chunked(perRow).forEach { rowActions ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 rowActions.forEach { action ->
                     Column(
@@ -859,11 +879,12 @@ internal fun HomeQuickActions(actions: List<HomeAction>) {
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
+                            style = TextStyle(shadow = textShadow),
                             modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp)
                         )
                     }
                 }
-                if (actions.size > 4) repeat(4 - rowActions.size) { Spacer(Modifier.weight(1f)) }
+                if (actions.size > perRow) repeat(perRow - rowActions.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

@@ -180,6 +180,8 @@ abstract class ClintActivity : AppCompatActivity() {
         controller.isAppearanceLightNavigationBars = chrome.lightNavigationBar
     }
 
+    internal fun refreshSystemBars() = applyWindowChrome()
+
     fun captureAndRecreate(newTheme: String) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val current = prefs.getString("app_theme", "system") ?: "system"

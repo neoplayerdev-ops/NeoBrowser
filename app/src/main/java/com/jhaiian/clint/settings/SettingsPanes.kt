@@ -144,7 +144,7 @@ private fun OnResume(action: () -> Unit) {
 }
 
 @Composable
-fun LookAndFeelPane(activity: SettingsActivity) {
+fun LookAndFeelPane(activity: SettingsActivity, onWallpaperClick: () -> Unit = {}) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val uiState = remember {
         LookAndFeelUiState(
@@ -335,6 +335,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         onCustomThemesClicked = {
             activity.startActivity(android.content.Intent(activity, com.jhaiian.clint.customtheme.CustomThemesActivity::class.java))
         },
+        onWallpaperClicked = onWallpaperClick,
         onAccentSelected = { newAccent -> uiState.openDialog = null; activity.captureAndApplyAccentColor(newAccent) },
         onIntensitySelected = { newIntensity -> uiState.openDialog = null; activity.captureAndApplySurfaceIntensity(newIntensity) },
         onLanguageSelected = { newLanguage -> uiState.openDialog = null; activity.captureAndApplyLanguage(newLanguage) },

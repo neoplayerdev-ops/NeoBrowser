@@ -230,6 +230,59 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
             .putBoolean(PREF_NOTIFICATIONS_ASKED, state.notificationsAsked || !state.steps.contains(SetupStep.NOTIFICATIONS))
             .putBoolean("setup_complete", complete)
             .commit()
+        if (complete) {
+            applySetupWallpaper(prefs, state)
+        }
+    }
+
+    private fun applySetupWallpaper(prefs: android.content.SharedPreferences, state: SetupUiState) {
+        when (state.wallpaperMode) {
+            "none" -> {
+                prefs.edit()
+                    .putString(
+                        com.jhaiian.clint.browser.home.PREF_HOMEPAGE_DESIGN,
+                        com.jhaiian.clint.browser.home.HOMEPAGE_DESIGN_PLAIN
+                    )
+                    .apply()
+            }
+            "local" -> {
+                val raw = state.wallpaperUri
+                if (raw.isNotBlank()) {
+                    val saved = com.jhaiian.clint.browser.home.saveLocalHomepageMedia(
+                        this, prefs, android.net.Uri.parse(raw), null, false
+                    )
+                    if (saved != null) {
+                        prefs.edit().putInt(com.jhaiian.clint.browser.home.PREF_HOMEPAGE_IMAGE_DIM, 50).apply()
+                    }
+                }
+            }
+            "preset" -> {
+                val raw = state.wallpaperUri
+                if (raw.isNotBlank()) {
+                    val spec = com.jhaiian.clint.browser.home.WallpaperSpec(
+                        uri = raw,
+                        type = com.jhaiian.clint.browser.home.detectWallpaperMediaType(this, raw),
+                        thumbUrl = state.wallpaperThumb.ifBlank { null }
+                    )
+                    com.jhaiian.clint.browser.home.saveHomepageWallpaperSpec(this, prefs, spec, null, false)
+                    prefs.edit().putInt(com.jhaiian.clint.browser.home.PREF_HOMEPAGE_IMAGE_DIM, 50).apply()
+                }
+            }
+            else -> {
+                val bundled = com.jhaiian.clint.browser.home.defaultBundledWallpaperUri(this)
+                com.jhaiian.clint.browser.home.saveHomepageWallpaperSpec(
+                    this,
+                    prefs,
+                    com.jhaiian.clint.browser.home.WallpaperSpec(
+                        uri = bundled,
+                        type = com.jhaiian.clint.browser.home.WallpaperMediaType.STATIC
+                    ),
+                    null,
+                    false
+                )
+                prefs.edit().putInt(com.jhaiian.clint.browser.home.PREF_HOMEPAGE_IMAGE_DIM, 50).apply()
+            }
+        }
     }
 
     private fun startMainActivity(animated: Boolean) {

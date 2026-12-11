@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 
-enum class SetupStep { WELCOME, RESTORE, LOOK, LAYOUT, SEARCH, PRIVACY, SECURITY, ADDONS, NOTIFICATIONS, DEFAULT_BROWSER, DONE }
+enum class SetupStep { WELCOME, RESTORE, LOOK, LAYOUT, WALLPAPER, SEARCH, PRIVACY, SECURITY, ADDONS, NOTIFICATIONS, DEFAULT_BROWSER, DONE }
 
 class SetupUiState(
     val steps: List<SetupStep>,
@@ -30,6 +30,10 @@ class SetupUiState(
     var addressBarPosition by mutableStateOf("top")
     var menuStyle by mutableStateOf("popup")
     var scrollHideMode by mutableStateOf("off")
+
+    var wallpaperMode by mutableStateOf("bundled")
+    var wallpaperUri by mutableStateOf("")
+    var wallpaperThumb by mutableStateOf("")
 
     var engine by mutableStateOf("bing")
     var customEngineName by mutableStateOf("")
@@ -70,6 +74,9 @@ class SetupUiState(
         out.putString(KEY_ADDRESS_BAR, addressBarPosition)
         out.putString(KEY_MENU_STYLE, menuStyle)
         out.putString(KEY_SCROLL_HIDE, scrollHideMode)
+        out.putString(KEY_WALLPAPER_MODE, wallpaperMode)
+        out.putString(KEY_WALLPAPER_URI, wallpaperUri)
+        out.putString(KEY_WALLPAPER_THUMB, wallpaperThumb)
         out.putString(KEY_ENGINE, engine)
         out.putString(KEY_CUSTOM_NAME, customEngineName)
         out.putString(KEY_CUSTOM_URL, customEngineUrl)
@@ -97,6 +104,9 @@ class SetupUiState(
         addressBarPosition = saved.getString(KEY_ADDRESS_BAR) ?: addressBarPosition
         menuStyle = saved.getString(KEY_MENU_STYLE) ?: menuStyle
         scrollHideMode = saved.getString(KEY_SCROLL_HIDE) ?: scrollHideMode
+        wallpaperMode = saved.getString(KEY_WALLPAPER_MODE) ?: wallpaperMode
+        wallpaperUri = saved.getString(KEY_WALLPAPER_URI) ?: wallpaperUri
+        wallpaperThumb = saved.getString(KEY_WALLPAPER_THUMB) ?: wallpaperThumb
         engine = saved.getString(KEY_ENGINE) ?: engine
         customEngineName = saved.getString(KEY_CUSTOM_NAME) ?: customEngineName
         customEngineUrl = saved.getString(KEY_CUSTOM_URL) ?: customEngineUrl
@@ -122,6 +132,9 @@ class SetupUiState(
         private const val KEY_ADDRESS_BAR = "setup_address_bar"
         private const val KEY_MENU_STYLE = "setup_menu_style"
         private const val KEY_SCROLL_HIDE = "setup_scroll_hide"
+        private const val KEY_WALLPAPER_MODE = "setup_wallpaper_mode"
+        private const val KEY_WALLPAPER_URI = "setup_wallpaper_uri"
+        private const val KEY_WALLPAPER_THUMB = "setup_wallpaper_thumb"
         private const val KEY_ENGINE = "setup_engine"
         private const val KEY_CUSTOM_NAME = "setup_custom_name"
         private const val KEY_CUSTOM_URL = "setup_custom_url"

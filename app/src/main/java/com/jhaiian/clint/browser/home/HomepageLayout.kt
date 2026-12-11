@@ -161,6 +161,7 @@ data class HomepageLayout(
     val imageBlur: Int = 0,
     val imageParallax: Boolean = false,
     val imageSeparateDark: Boolean = false,
+    val dailyWallpaper: Boolean = false,
     val separateTiles: Boolean = false
 )
 
@@ -249,6 +250,7 @@ fun readHomepageLayout(context: Context, prefs: SharedPreferences, profileId: St
         imageBlur = scope.int(PREF_HOMEPAGE_IMAGE_BLUR, 0).coerceIn(0, 100),
         imageParallax = scope.bool(PREF_HOMEPAGE_IMAGE_PARALLAX, false),
         imageSeparateDark = scope.bool(PREF_HOMEPAGE_IMAGE_SEPARATE_DARK, false),
+        dailyWallpaper = prefs.getBoolean(PREF_HOMEPAGE_WALLPAPER_DAILY, false),
         separateTiles = !isDefaultHomepageProfile(profileId) && prefs.getBoolean(homepageKey(PREF_HOMEPAGE_SEPARATE_TILES, profileId), false)
     )
 }
@@ -258,7 +260,9 @@ internal fun resetHomepageProfile(context: Context, prefs: SharedPreferences, pr
     val editor = prefs.edit()
     prefs.all.keys.filter { it.startsWith("homepage_") && it.endsWith(suffix) }.forEach { editor.remove(it) }
     editor.apply()
-    homepageImageDir(context).listFiles()?.forEach { if (it.name.contains(suffix)) it.delete() }
+    homepageImageDir(context).listFiles()?.forEach {
+        if (it.isFile && it.name.contains(suffix)) it.delete()
+    }
     HomeTileStore.forget(profileId)
 }
 

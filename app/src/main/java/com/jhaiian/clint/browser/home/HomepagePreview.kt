@@ -85,9 +85,9 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
     val recent by produceState<List<HomeSite>>(emptyList()) { value = loadRecentSites(context) }
     val design = layout.design
     val darkImage = layout.imageSeparateDark && !colors.isLight
-    val bgImage by produceState<ImageBitmap?>(null, design, layout.imageVersion, profileId, darkImage, layout.imageBlur) {
-        value = if (design == HOMEPAGE_DESIGN_IMAGE) {
-            withContext(Dispatchers.IO) { loadHomepageBackground(context, profileId, darkImage, layout.imageBlur) }
+    val wallpaperSpec = remember(design, layout.imageVersion, profileId, darkImage) {
+        if (design == HOMEPAGE_DESIGN_IMAGE) {
+            resolveHomepageWallpaper(context, prefs, profileId, darkImage)
         } else null
     }
     val tileUrls = remember(tiles) { tiles.allSites().map { it.url }.toSet() }
@@ -172,24 +172,18 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
                 )
                 .clipToBounds()
         ) {
-            bgImage?.let { bitmap ->
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+            wallpaperSpec?.let { spec ->
+                HomeWallpaperLayer(
+                    spec = spec,
+                    colors = colors,
+                    imageDim = layout.imageDim,
+                    fullBrightness = layout.fullBrightness,
+                    imageBlur = layout.imageBlur,
+                    imageParallax = false,
+                    scrollOffsetPx = 0f,
+                    isActive = false,
+                    previewOnly = true
                 )
-                if (!layout.fullBrightness && dimFactor > 0f) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(colors.background.copy(alpha = scrimTop), colors.background.copy(alpha = scrimBottom))
-                                )
-                            )
-                    )
-                }
             }
             Column(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),

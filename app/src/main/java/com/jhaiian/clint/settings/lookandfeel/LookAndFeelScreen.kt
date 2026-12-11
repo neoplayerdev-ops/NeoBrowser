@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Reorder
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.WebAsset
 
 import androidx.compose.foundation.layout.padding
@@ -64,6 +65,7 @@ fun LookAndFeelScreen(
     state: LookAndFeelUiState,
     onThemeSelected: (String) -> Unit,
     onCustomThemesClicked: () -> Unit,
+    onWallpaperClicked: () -> Unit = {},
     onAccentSelected: (String) -> Unit,
     onIntensitySelected: (String) -> Unit,
     onLanguageSelected: (String) -> Unit,
@@ -184,6 +186,14 @@ fun LookAndFeelScreen(
                 summary = stringResource(R.string.custom_themes_row_summary),
                 colors = colors,
                 onClick = onCustomThemesClicked
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = androidx.compose.material.icons.Icons.Filled.Wallpaper,
+                title = stringResource(R.string.wallpaper_settings_title),
+                summary = stringResource(R.string.wallpaper_settings_summary),
+                colors = colors,
+                onClick = onWallpaperClicked
             )
             RowDivider(colors.divider)
             SettingsRow(

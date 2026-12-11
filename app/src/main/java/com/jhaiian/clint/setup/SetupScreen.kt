@@ -260,6 +260,7 @@ fun SetupScreen(activity: SetupActivity, state: SetupUiState) {
                             )
                             SetupStep.LOOK -> SetupLookPage(activity, state, metrics, scroll)
                             SetupStep.LAYOUT -> SetupLayoutPage(state, metrics, scroll)
+                            SetupStep.WALLPAPER -> SetupWallpaperPage(state, metrics, scroll)
                             SetupStep.SEARCH -> SetupSearchPage(state, metrics, scroll)
                             SetupStep.PRIVACY -> SetupPrivacyPage(state, metrics, scroll)
                             SetupStep.SECURITY -> SetupSecurityPage(state, metrics, scroll)

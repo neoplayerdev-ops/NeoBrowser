@@ -32,7 +32,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.R
 import com.jhaiian.clint.BuildConfig
@@ -565,6 +569,11 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     override fun onStart() {
         super.onStart()
         tabManager.activeTab?.webView?.onResume()
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (com.jhaiian.clint.browser.home.checkAndRotateDailyWallpaper(this@MainActivity, prefs)) {
+                withContext(Dispatchers.Main) { uiState.homepageRefresh++ }
+            }
+        }
     }
 
     override fun onUserLeaveHint() {

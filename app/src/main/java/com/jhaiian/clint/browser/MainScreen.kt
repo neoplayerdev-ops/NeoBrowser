@@ -29,6 +29,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -121,16 +122,38 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             update = { activity.applyWebContentLayout() }
         )
 
+        val hasTransparentHomeBg = state.isHomePage && !state.isFullscreen && !state.isIncognito &&
+            remember(state.homepageRefresh, state.activeTabId) {
+                val pid = state.activeTabId?.let { com.jhaiian.clint.profiles.WebProfiles.profileOfTab(it) }
+                    ?: com.jhaiian.clint.profiles.WebProfiles.DEFAULT_ID
+                com.jhaiian.clint.browser.home.readHomepageDesign(activity, activity.prefs, pid) ==
+                    com.jhaiian.clint.browser.home.HOMEPAGE_DESIGN_IMAGE
+            }
+
+        @Suppress("DEPRECATION")
+        LaunchedEffect(hasTransparentHomeBg, tabSwitcherOpen, state.searchOverlayOpen, colors.isLight, state.homepageRefresh) {
+            if (hasTransparentHomeBg && !tabSwitcherOpen && !state.searchOverlayOpen) {
+                activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
+                activity.window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    activity.window.isNavigationBarContrastEnforced = false
+                }
+            } else {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    activity.window.isNavigationBarContrastEnforced = true
+                }
+                activity.refreshSystemBars()
+            }
+        }
+
         if (state.isHomePage && !state.isFullscreen) {
             ClintHomeScreen(
                 activity = activity,
                 state = state,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        top = with(density) { state.contentPaddingTopPx.toDp() },
-                        bottom = with(density) { state.contentPaddingBottomPx.toDp() }
-                    )
+                isWallpaperActive = !tabSwitcherOpen && !state.searchOverlayOpen,
+                contentTopPadding = with(density) { state.contentPaddingTopPx.toDp() },
+                contentBottomPadding = with(density) { state.contentPaddingBottomPx.toDp() },
+                modifier = Modifier.fillMaxSize()
             )
         }
 
@@ -206,6 +229,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onOpenTabGroup = openTabGroup,
                 showTabStrip = tabStripAtTop,
                 showTabGroupBar = tabGroupBarAtTop,
+                transparentBackground = hasTransparentHomeBg,
                 modifier = Modifier.align(Alignment.TopStart)
             )
         }
@@ -219,6 +243,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 showTabStrip = !tabStripAtTop,
                 showTabGroupBar = !tabGroupBarAtTop,
                 onOpenTabGroup = openTabGroup,
+                transparentBackground = hasTransparentHomeBg,
                 modifier = Modifier.align(Alignment.BottomStart)
             )
         }
@@ -232,6 +257,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onOpenTabGroup = openTabGroup,
                 showTabStrip = !tabStripAtTop,
                 showTabGroupBar = !tabGroupBarAtTop,
+                transparentBackground = hasTransparentHomeBg,
                 modifier = Modifier.align(Alignment.BottomStart)
             )
         }
@@ -244,6 +270,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 showTabStrip = tabStripAtTop,
                 showTabGroupBar = tabGroupBarAtTop,
                 onOpenTabGroup = openTabGroup,
+                transparentBackground = hasTransparentHomeBg,
                 modifier = Modifier.align(Alignment.TopStart)
             )
         }
@@ -256,6 +283,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 showTabStrip = !tabStripAtTop,
                 showTabGroupBar = !tabGroupBarAtTop,
                 onOpenTabGroup = openTabGroup,
+                transparentBackground = hasTransparentHomeBg,
                 modifier = Modifier.align(Alignment.BottomStart)
             )
         }
@@ -484,7 +512,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             )
         }
 
-        if (!state.isFullscreen && effectiveStatusBarPx > 0) {
+        if (!hasTransparentHomeBg && !state.isFullscreen && effectiveStatusBarPx > 0) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -505,6 +533,7 @@ private fun TopToolbar(
     onOpenTabGroup: (String) -> Unit,
     showTabStrip: Boolean,
     showTabGroupBar: Boolean,
+    transparentBackground: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
@@ -524,7 +553,7 @@ private fun TopToolbar(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .background(if (transparentBackground) Color.Transparent else colors.surface)
             .padding(top = with(density) { statusBarPaddingPx.toDp() })
     ) {
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
@@ -566,6 +595,7 @@ private fun TopTabBarsAccessory(
     showTabStrip: Boolean,
     showTabGroupBar: Boolean,
     onOpenTabGroup: (String) -> Unit,
+    transparentBackground: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
@@ -591,7 +621,7 @@ private fun TopTabBarsAccessory(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .background(if (transparentBackground) Color.Transparent else colors.surface)
             .padding(top = with(density) { statusBarPaddingPx.toDp() })
     ) {
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
@@ -607,6 +637,7 @@ private fun BottomTabBarsAccessory(
     showTabStrip: Boolean,
     showTabGroupBar: Boolean,
     onOpenTabGroup: (String) -> Unit,
+    transparentBackground: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
@@ -628,7 +659,7 @@ private fun BottomTabBarsAccessory(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .background(if (transparentBackground) Color.Transparent else colors.surface)
             .padding(bottom = with(density) { navBarPaddingPx.toDp() })
     ) {
         if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
@@ -726,6 +757,7 @@ private fun BottomToolbar(
     onOpenTabGroup: (String) -> Unit,
     showTabStrip: Boolean,
     showTabGroupBar: Boolean,
+    transparentBackground: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
@@ -741,7 +773,7 @@ private fun BottomToolbar(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .background(if (transparentBackground) Color.Transparent else colors.surface)
             .padding(bottom = with(density) { bottomPaddingPx.toDp() })
     ) {
         PageLoadProgress(state)
@@ -779,6 +811,7 @@ private fun BottomNavBar(
     showTabStrip: Boolean,
     showTabGroupBar: Boolean,
     onOpenTabGroup: (String) -> Unit,
+    transparentBackground: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
@@ -793,7 +826,7 @@ private fun BottomNavBar(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .background(if (transparentBackground) Color.Transparent else colors.surface)
     ) {
         if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)

@@ -63,6 +63,7 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +78,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.preference.PreferenceManager
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.HideImage
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Wallpaper
+import com.jhaiian.clint.browser.home.OnlineWallpaperGalleryScreen
+import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_WALLPAPER_DAILY
+import com.jhaiian.clint.browser.home.WallpaperCustomUrlDialog
+import com.jhaiian.clint.browser.home.WallpaperEditorScreen
+import com.jhaiian.clint.browser.home.WallpaperSpec
+import com.jhaiian.clint.browser.home.clearDownloadedWallpaperCache
+import com.jhaiian.clint.browser.home.clearHomepageWallpaper
+import com.jhaiian.clint.browser.home.resolveHomepageWallpaper
+import com.jhaiian.clint.browser.home.saveHomepageWallpaperSpec
+import com.jhaiian.clint.browser.home.saveLocalHomepageMedia
+import com.jhaiian.clint.browser.home.saveWallpaperTransform
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.home.HOMEPAGE_ALL_ACTIONS
 import com.jhaiian.clint.browser.home.HOMEPAGE_ALL_WIDGETS
@@ -275,6 +293,9 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
     var dialog by remember { mutableStateOf<String?>(null) }
     var pickDark by remember { mutableStateOf(false) }
     var previewExpanded by remember { mutableStateOf(false) }
+    var galleryOpen by remember { mutableStateOf(false) }
+    var urlDialogOpen by remember { mutableStateOf(false) }
+    var editingSpec by remember { mutableStateOf<Pair<WallpaperSpec, Boolean>?>(null) }
     var version by remember { mutableIntStateOf(0) }
     var scopeId by remember { mutableStateOf<String?>(null) }
     val profiles = remember { runCatching { ProfileRepository.all(activity) }.getOrElse { emptyList() } }
@@ -327,12 +348,10 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
             val targetScope = scopeId
             val dark = pickDark
             scope.launch {
-                val saved = withContext(Dispatchers.IO) { saveHomepageBackground(activity, uri, targetScope, dark) }
-                if (saved) {
-                    save {
-                        putString(homepageKey(PREF_HOMEPAGE_DESIGN, targetScope), HOMEPAGE_DESIGN_IMAGE)
-                        putLong(homepageKey(PREF_HOMEPAGE_IMAGE_VERSION, targetScope), System.currentTimeMillis())
-                    }
+                val savedSpec = withContext(Dispatchers.IO) { saveLocalHomepageMedia(activity, prefs, uri, targetScope, dark) }
+                if (savedSpec != null) {
+                    version++
+                    editingSpec = savedSpec to dark
                 } else {
                     Toast.makeText(activity, R.string.homepage_image_error, Toast.LENGTH_SHORT).show()
                 }
@@ -342,7 +361,57 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
 
     fun launchImagePicker(dark: Boolean) {
         pickDark = dark
-        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+    }
+
+    DisposableEffect(editingSpec, galleryOpen, layout, scopeId, pickDark) {
+        val currentEdit = editingSpec
+        if (currentEdit != null) {
+            val (spec, editDark) = currentEdit
+            activity.overlayContent = {
+                WallpaperEditorScreen(
+                    spec = spec,
+                    initialDim = layout.imageDim,
+                    initialBlur = layout.imageBlur,
+                    onDismiss = { editingSpec = null },
+                    onApply = { scale, offsetX, offsetY, dim, blur ->
+                        saveWallpaperTransform(prefs, scopeId, editDark, scale, offsetX, offsetY)
+                        save {
+                            putInt(key(PREF_HOMEPAGE_IMAGE_DIM), dim)
+                            putInt(key(PREF_HOMEPAGE_IMAGE_BLUR), blur)
+                            putBoolean(key(PREF_HOMEPAGE_IMAGE_FULL_BRIGHTNESS), false)
+                        }
+                        editingSpec = null
+                    }
+                )
+            }
+        } else if (galleryOpen) {
+            val activeSpec = resolveHomepageWallpaper(activity, prefs, scopeId, pickDark)
+            activity.overlayContent = {
+                OnlineWallpaperGalleryScreen(
+                    currentUri = activeSpec?.uri,
+                    onBack = { galleryOpen = false },
+                    onApplyWallpaper = { spec ->
+                        saveHomepageWallpaperSpec(activity, prefs, spec, scopeId, pickDark)
+                        version++
+                        galleryOpen = false
+                    },
+                    onEditWallpaper = { spec ->
+                        saveHomepageWallpaperSpec(activity, prefs, spec, scopeId, pickDark)
+                        version++
+                        galleryOpen = false
+                        editingSpec = spec to pickDark
+                    }
+                )
+            }
+        } else {
+            activity.overlayContent = null
+        }
+        onDispose {
+            if (editingSpec == null && !galleryOpen) {
+                activity.overlayContent = null
+            }
+        }
     }
 
     SettingsScreenScaffold(
@@ -352,6 +421,16 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
         overlay = {
             if (previewExpanded) {
                 HomepagePreviewOverlay(layout, scopeId) { previewExpanded = false }
+            }
+            if (urlDialogOpen) {
+                WallpaperCustomUrlDialog(
+                    onDismiss = { urlDialogOpen = false },
+                    onApply = { spec ->
+                        saveHomepageWallpaperSpec(activity, prefs, spec, scopeId, pickDark)
+                        version++
+                        urlDialogOpen = false
+                    }
+                )
             }
             if (homepageDialogOpen) {
                 HomepageDialog(
@@ -373,8 +452,9 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                     hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onConfirm = { selected ->
                         designDialogOpen = false
-                        if (selected == HOMEPAGE_DESIGN_IMAGE && resolveHomepageImage(activity, scopeId, false) == null) {
-                            launchImagePicker(false)
+                        if (selected == HOMEPAGE_DESIGN_IMAGE && resolveHomepageWallpaper(activity, prefs, scopeId, false) == null) {
+                            pickDark = false
+                            galleryOpen = true
                         } else {
                             save { putString(key(PREF_HOMEPAGE_DESIGN), selected) }
                         }
@@ -586,8 +666,28 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
             if (layout.design == HOMEPAGE_DESIGN_IMAGE) {
                 HomepageValueRow(
                     Icons.Filled.Image, stringResource(R.string.homepage_image_title),
-                    stringResource(R.string.homepage_image_summary), optionsEnabled
+                    stringResource(R.string.wallpaper_media_pick_summary), optionsEnabled
                 ) { launchImagePicker(false) }
+                HomepageValueRow(
+                    Icons.Filled.CloudDownload, stringResource(R.string.wallpaper_online_gallery_title),
+                    stringResource(R.string.wallpaper_online_gallery_summary), optionsEnabled
+                ) {
+                    pickDark = false
+                    galleryOpen = true
+                }
+                HomepageValueRow(
+                    Icons.Filled.Link, stringResource(R.string.wallpaper_paste_url_title),
+                    stringResource(R.string.wallpaper_paste_url_summary), optionsEnabled
+                ) {
+                    pickDark = false
+                    urlDialogOpen = true
+                }
+                resolveHomepageWallpaper(activity, prefs, scopeId, false)?.let { currentSpec ->
+                    HomepageValueRow(
+                        Icons.Filled.Tune, stringResource(R.string.wallpaper_edit_position_title),
+                        stringResource(R.string.wallpaper_edit_position_summary), optionsEnabled
+                    ) { editingSpec = currentSpec to false }
+                }
                 HomepageSwitchRow(
                     Icons.Filled.DarkMode, stringResource(R.string.homepage_image_dark_title),
                     stringResource(R.string.homepage_image_dark_summary), layout.imageSeparateDark, optionsEnabled
@@ -595,8 +695,22 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                 if (layout.imageSeparateDark) {
                     HomepageValueRow(
                         Icons.Filled.Image, stringResource(R.string.homepage_image_dark_pick_title),
-                        stringResource(R.string.homepage_image_summary), optionsEnabled
+                        stringResource(R.string.wallpaper_media_pick_summary), optionsEnabled
                     ) { launchImagePicker(true) }
+                    HomepageValueRow(
+                        Icons.Filled.CloudDownload, stringResource(R.string.wallpaper_online_gallery_title),
+                        stringResource(R.string.wallpaper_online_gallery_summary), optionsEnabled
+                    ) {
+                        pickDark = true
+                        galleryOpen = true
+                    }
+                }
+                HomepageSwitchRow(
+                    Icons.Filled.Wallpaper, stringResource(R.string.wallpaper_daily_title),
+                    stringResource(R.string.wallpaper_daily_summary), layout.dailyWallpaper, optionsEnabled
+                ) {
+                    prefs.edit().putBoolean(PREF_HOMEPAGE_WALLPAPER_DAILY, !layout.dailyWallpaper).apply()
+                    version++
                 }
                 HomepageSwitchRow(
                     Icons.Filled.BrightnessHigh, stringResource(R.string.homepage_image_full_brightness_title),
@@ -616,6 +730,22 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                     Icons.Filled.Layers, stringResource(R.string.homepage_image_parallax_title),
                     stringResource(R.string.homepage_image_parallax_summary), layout.imageParallax, optionsEnabled
                 ) { flip(PREF_HOMEPAGE_IMAGE_PARALLAX, layout.imageParallax) }
+                HomepageValueRow(
+                    Icons.Filled.HideImage, stringResource(R.string.wallpaper_clear_title),
+                    stringResource(R.string.wallpaper_clear_summary), optionsEnabled
+                ) {
+                    clearHomepageWallpaper(activity, prefs, scopeId, false)
+                    version++
+                }
+                HomepageValueRow(
+                    Icons.Filled.DeleteOutline, stringResource(R.string.wallpaper_clear_cache_title),
+                    stringResource(R.string.wallpaper_clear_cache_summary), optionsEnabled
+                ) {
+                    scope.launch {
+                        val removed = withContext(Dispatchers.IO) { clearDownloadedWallpaperCache(activity, prefs) }
+                        Toast.makeText(activity, activity.getString(R.string.wallpaper_cache_cleared_toast, removed), Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
         }
 
@@ -724,4 +854,234 @@ private fun homepageDesignSummaryText(design: String): String = when (design) {
     HOMEPAGE_DESIGN_CUSTOM_GRADIENT -> stringResource(R.string.homepage_design_custom_gradient)
     HOMEPAGE_DESIGN_IMAGE -> stringResource(R.string.homepage_design_image)
     else -> stringResource(R.string.homepage_design_plain)
+}
+
+@Composable
+fun WallpaperSettingsPane(activity: SettingsActivity) {
+    val colors = LocalClintColors.current
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
+    val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
+    val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
+    var version by remember { mutableIntStateOf(0) }
+    var pickDark by remember { mutableStateOf(false) }
+    var previewExpanded by remember { mutableStateOf(false) }
+    var galleryOpen by remember { mutableStateOf(false) }
+    var urlDialogOpen by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<String?>(null) }
+    var editingSpec by remember { mutableStateOf<Pair<WallpaperSpec, Boolean>?>(null) }
+    val layout = remember(version) { readHomepageLayout(activity, prefs, null) }
+    val wallpaperEnabled = layout.design == HOMEPAGE_DESIGN_IMAGE
+    val scope = rememberCoroutineScope()
+
+    fun save(block: SharedPreferences.Editor.() -> Unit) {
+        prefs.edit().apply(block).apply()
+        version++
+        dialog = null
+    }
+
+    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            val dark = pickDark
+            scope.launch {
+                val savedSpec = withContext(Dispatchers.IO) { saveLocalHomepageMedia(activity, prefs, uri, null, dark) }
+                if (savedSpec != null) {
+                    version++
+                    editingSpec = savedSpec to dark
+                } else {
+                    Toast.makeText(activity, R.string.homepage_image_error, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    fun launchPicker(dark: Boolean) {
+        pickDark = dark
+        mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+    }
+
+    DisposableEffect(editingSpec, galleryOpen, layout, pickDark) {
+        val currentEdit = editingSpec
+        if (currentEdit != null) {
+            val (spec, editDark) = currentEdit
+            activity.overlayContent = {
+                WallpaperEditorScreen(
+                    spec = spec,
+                    initialDim = layout.imageDim,
+                    initialBlur = layout.imageBlur,
+                    onDismiss = { editingSpec = null },
+                    onApply = { scale, offsetX, offsetY, dim, blur ->
+                        saveWallpaperTransform(prefs, null, editDark, scale, offsetX, offsetY)
+                        save {
+                            putInt(PREF_HOMEPAGE_IMAGE_DIM, dim)
+                            putInt(PREF_HOMEPAGE_IMAGE_BLUR, blur)
+                            putBoolean(PREF_HOMEPAGE_IMAGE_FULL_BRIGHTNESS, false)
+                        }
+                        editingSpec = null
+                    }
+                )
+            }
+        } else if (galleryOpen) {
+            val activeSpec = resolveHomepageWallpaper(activity, prefs, null, pickDark)
+            activity.overlayContent = {
+                OnlineWallpaperGalleryScreen(
+                    currentUri = activeSpec?.uri,
+                    onBack = { galleryOpen = false },
+                    onApplyWallpaper = { spec ->
+                        saveHomepageWallpaperSpec(activity, prefs, spec, null, pickDark)
+                        version++
+                        galleryOpen = false
+                    },
+                    onEditWallpaper = { spec ->
+                        saveHomepageWallpaperSpec(activity, prefs, spec, null, pickDark)
+                        version++
+                        galleryOpen = false
+                        editingSpec = spec to pickDark
+                    }
+                )
+            }
+        } else {
+            activity.overlayContent = null
+        }
+        onDispose {
+            if (editingSpec == null && !galleryOpen) {
+                activity.overlayContent = null
+            }
+        }
+    }
+
+    SettingsScreenScaffold(
+        header = {
+            HomepagePreviewCard(layout, null, enabled = true) { previewExpanded = true }
+        },
+        overlay = {
+            if (previewExpanded) {
+                HomepagePreviewOverlay(layout, null) { previewExpanded = false }
+            }
+            if (urlDialogOpen) {
+                WallpaperCustomUrlDialog(
+                    onDismiss = { urlDialogOpen = false },
+                    onApply = { spec ->
+                        saveHomepageWallpaperSpec(activity, prefs, spec, null, pickDark)
+                        version++
+                        urlDialogOpen = false
+                    }
+                )
+            }
+            when (dialog) {
+                "dim" -> HomepageSliderDialog(
+                    title = stringResource(R.string.homepage_image_dim_title), value = layout.imageDim, range = 0..100, step = 5,
+                    valueLabel = { stringResource(R.string.homepage_percent_value, it) },
+                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+                    onConfirm = { picked -> save { putInt(PREF_HOMEPAGE_IMAGE_DIM, picked) } },
+                    onDismiss = { dialog = null }
+                )
+                "blur" -> HomepageSliderDialog(
+                    title = stringResource(R.string.homepage_image_blur_title), value = layout.imageBlur, range = 0..100, step = 5,
+                    valueLabel = { stringResource(R.string.homepage_percent_value, it) },
+                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+                    onConfirm = { picked -> save { putInt(PREF_HOMEPAGE_IMAGE_BLUR, picked) } },
+                    onDismiss = { dialog = null }
+                )
+            }
+        }
+    ) {
+        SettingsSectionLabel(stringResource(R.string.wallpaper_settings_title))
+        SettingsSection(colors.cardBackground) {
+            HomepageSwitchRow(
+                Icons.Filled.Wallpaper, stringResource(R.string.wallpaper_enable_title),
+                stringResource(R.string.wallpaper_enable_summary), wallpaperEnabled, true
+            ) {
+                if (wallpaperEnabled) {
+                    clearHomepageWallpaper(activity, prefs, null, false)
+                    version++
+                } else {
+                    val existing = resolveHomepageWallpaper(activity, prefs, null, false)
+                    if (existing != null) {
+                        save { putString(PREF_HOMEPAGE_DESIGN, HOMEPAGE_DESIGN_IMAGE) }
+                    } else {
+                        pickDark = false
+                        galleryOpen = true
+                    }
+                }
+            }
+            HomepageValueRow(
+                Icons.Filled.Image, stringResource(R.string.homepage_image_title),
+                stringResource(R.string.wallpaper_media_pick_summary), true
+            ) { launchPicker(false) }
+            HomepageValueRow(
+                Icons.Filled.CloudDownload, stringResource(R.string.wallpaper_online_gallery_title),
+                stringResource(R.string.wallpaper_online_gallery_summary), true
+            ) {
+                pickDark = false
+                galleryOpen = true
+            }
+            HomepageValueRow(
+                Icons.Filled.Link, stringResource(R.string.wallpaper_paste_url_title),
+                stringResource(R.string.wallpaper_paste_url_summary), true
+            ) {
+                pickDark = false
+                urlDialogOpen = true
+            }
+            resolveHomepageWallpaper(activity, prefs, null, false)?.let { currentSpec ->
+                HomepageValueRow(
+                    Icons.Filled.Tune, stringResource(R.string.wallpaper_edit_position_title),
+                    stringResource(R.string.wallpaper_edit_position_summary), true
+                ) { editingSpec = currentSpec to false }
+            }
+        }
+
+        SettingsSectionLabel(stringResource(R.string.pref_category_appearance))
+        SettingsSection(colors.cardBackground) {
+            HomepageSwitchRow(
+                Icons.Filled.DarkMode, stringResource(R.string.homepage_image_dark_title),
+                stringResource(R.string.homepage_image_dark_summary), layout.imageSeparateDark, true
+            ) { save { putBoolean(PREF_HOMEPAGE_IMAGE_SEPARATE_DARK, !layout.imageSeparateDark) } }
+            if (layout.imageSeparateDark) {
+                HomepageValueRow(
+                    Icons.Filled.Image, stringResource(R.string.homepage_image_dark_pick_title),
+                    stringResource(R.string.wallpaper_media_pick_summary), true
+                ) { launchPicker(true) }
+                HomepageValueRow(
+                    Icons.Filled.CloudDownload, stringResource(R.string.wallpaper_online_gallery_title),
+                    stringResource(R.string.wallpaper_online_gallery_summary), true
+                ) {
+                    pickDark = true
+                    galleryOpen = true
+                }
+            }
+            HomepageSwitchRow(
+                Icons.Filled.Wallpaper, stringResource(R.string.wallpaper_daily_title),
+                stringResource(R.string.wallpaper_daily_summary), layout.dailyWallpaper, true
+            ) {
+                save { putBoolean(PREF_HOMEPAGE_WALLPAPER_DAILY, !layout.dailyWallpaper) }
+            }
+            HomepageSwitchRow(
+                Icons.Filled.BrightnessHigh, stringResource(R.string.homepage_image_full_brightness_title),
+                stringResource(R.string.homepage_image_full_brightness_summary), layout.fullBrightness, true
+            ) { save { putBoolean(PREF_HOMEPAGE_IMAGE_FULL_BRIGHTNESS, !layout.fullBrightness) } }
+            if (!layout.fullBrightness) {
+                HomepageValueRow(
+                    Icons.Filled.Brightness6, stringResource(R.string.homepage_image_dim_title),
+                    stringResource(R.string.homepage_percent_value, layout.imageDim), true
+                ) { dialog = "dim" }
+            }
+            HomepageValueRow(
+                Icons.Filled.BlurOn, stringResource(R.string.homepage_image_blur_title),
+                stringResource(R.string.homepage_percent_value, layout.imageBlur), true
+            ) { dialog = "blur" }
+            HomepageSwitchRow(
+                Icons.Filled.Layers, stringResource(R.string.homepage_image_parallax_title),
+                stringResource(R.string.homepage_image_parallax_summary), layout.imageParallax, true
+            ) { save { putBoolean(PREF_HOMEPAGE_IMAGE_PARALLAX, !layout.imageParallax) } }
+            HomepageValueRow(
+                Icons.Filled.DeleteOutline, stringResource(R.string.wallpaper_clear_cache_title),
+                stringResource(R.string.wallpaper_clear_cache_summary), true
+            ) {
+                scope.launch {
+                    val removed = withContext(Dispatchers.IO) { clearDownloadedWallpaperCache(activity, prefs) }
+                    Toast.makeText(activity, activity.getString(R.string.wallpaper_cache_cleared_toast, removed), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 }
