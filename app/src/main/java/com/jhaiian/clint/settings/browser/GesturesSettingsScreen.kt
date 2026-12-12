@@ -35,8 +35,8 @@ import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
 import com.jhaiian.clint.settings.common.SettingsSection
 import com.jhaiian.clint.settings.common.SettingsSectionLabel
-import com.jhaiian.clint.setup.CheckSlot
-import com.jhaiian.clint.setup.SelectableCard
+import com.jhaiian.clint.ui.CheckSlot
+import com.jhaiian.clint.ui.SelectableCard
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -77,8 +77,6 @@ fun GesturesSettingsPane(activity: SettingsActivity) {
                 val scrollState = rememberScrollState()
                 ClintDialog(
                     title = slot.title,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onDismiss = { activeSlot = null },
                     scrollState = scrollState
                 ) {
@@ -112,8 +110,6 @@ fun GesturesSettingsPane(activity: SettingsActivity) {
                 val scrollState = rememberScrollState()
                 ClintDialog(
                     title = shape.title,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onDismiss = { activeDrawShape = null },
                     scrollState = scrollState
                 ) {
@@ -146,8 +142,6 @@ fun GesturesSettingsPane(activity: SettingsActivity) {
                 val scrollState = rememberScrollState()
                 ClintDialog(
                     title = "Draw Gesture Trigger",
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onDismiss = { drawTriggerDialogOpen = false },
                     scrollState = scrollState
                 ) {
@@ -180,8 +174,6 @@ fun GesturesSettingsPane(activity: SettingsActivity) {
                 val scrollState = rememberScrollState()
                 ClintDialog(
                     title = "Trigger Sensitivity",
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onDismiss = { sensitivityDialogOpen = false },
                     scrollState = scrollState
                 ) {

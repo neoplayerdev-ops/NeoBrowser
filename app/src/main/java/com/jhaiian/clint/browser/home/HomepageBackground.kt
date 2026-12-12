@@ -12,6 +12,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.jhaiian.clint.R
+import com.jhaiian.clint.util.ignoreErrors
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -93,7 +94,7 @@ private fun migrateLegacyHomepageImage(context: Context) {
     if (legacy.exists() && !target.exists()) {
         homepageImageDir(context).mkdirs()
         if (!legacy.renameTo(target)) {
-            runCatching { legacy.copyTo(target, overwrite = true) }
+            ignoreErrors { legacy.copyTo(target, overwrite = true) }
             legacy.delete()
         }
     }

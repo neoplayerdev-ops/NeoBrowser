@@ -1,15 +1,14 @@
 package com.jhaiian.clint.customtab
 
-import android.content.ClipData
-import android.content.ClipboardManager
+import com.jhaiian.clint.ui.ClintDropdownMenu
+import com.jhaiian.clint.util.get
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,14 +27,12 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,16 +59,16 @@ import com.jhaiian.clint.downloads.sendToExternalDownloadManager
 import com.jhaiian.clint.profiles.WebProfiles
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
-import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.copyToClipboard
+import com.jhaiian.clint.util.ignoreErrors
 
 class CustomTabActivity : ClintActivity() {
 
     private var webView: ClintWebView? = null
     private var pageTitle by mutableStateOf("")
     private var pageUrl by mutableStateOf("")
-    private var pageProgress by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,9 +80,8 @@ class CustomTabActivity : ClintActivity() {
         pageUrl = startUrl
         ClintGecko.init(this)
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val theme = prefs.getString("app_theme", "system") ?: "system"
 
-        val view = ClintWebView(this)
+        val view = ClintWebView(this, profileId = intent.getStringExtra(EXTRA_PROFILE_ID))
         view.settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
         view.settings.userAgentString = ClintGecko.defaultUserAgent()
         view.webViewClient = ClintWebViewClient(
@@ -95,7 +91,6 @@ class CustomTabActivity : ClintActivity() {
         )
         view.webChromeClient = ClintWebChromeClient(
             onTitleChanged = { pageTitle = it },
-            onProgressChanged = { pageProgress = it },
             onUrlChanged = { if (it.isNotEmpty()) pageUrl = it },
             onNewWindowRequest = { view.loadUrl(it) }
         )
@@ -103,11 +98,8 @@ class CustomTabActivity : ClintActivity() {
             val finalName = DownloadFilenameResolver.resolve(url, contentDisposition, mimeType ?: "")
             val referer = view.url ?: currentUrl()
             WebProfiles.cookieForAsync(view, url) { cookies ->
-                val downloadManagerApp = prefs.getString(
-                    DownloadSettingsKeys.PREF_DOWNLOAD_MANAGER,
-                    DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER
-                ) ?: DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER
-                if (downloadManagerApp != DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER &&
+                val downloadManagerApp = prefs[DownloadSettingsKeys.DOWNLOAD_MANAGER]
+                if (downloadManagerApp != com.jhaiian.clint.downloads.DownloadManagerAppIds.CLINT &&
                     sendToExternalDownloadManager(this, downloadManagerApp, url, finalName, userAgent, referer, cookies)
                 ) {
                     return@cookieForAsync
@@ -119,14 +111,13 @@ class CustomTabActivity : ClintActivity() {
                     userAgent = userAgent,
                     referer = referer,
                     cookies = cookies,
-                    retryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
-                    unmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
-                    splitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-                    multithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
-                    locationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT)
-                        ?: DownloadSettingsKeys.MODE_DEFAULT,
+                    retryEnabled = prefs[DownloadSettingsKeys.RETRY_ENABLED],
+                    unmeteredOnly = prefs[DownloadSettingsKeys.UNMETERED_ONLY],
+                    splitParts = prefs[DownloadSettingsKeys.SPLIT_PARTS],
+                    multithreadingParts = prefs[DownloadSettingsKeys.MULTITHREADING_PARTS],
+                    locationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE],
                     customLocationUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null),
-                    categorizeEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_CATEGORIZE_DOWNLOADS, DownloadSettingsKeys.DEFAULT_CATEGORIZE_DOWNLOADS),
+                    categorizeEnabled = prefs[DownloadSettingsKeys.CATEGORIZE_DOWNLOADS],
                     pageUrl = referer
                 )
                 Toast.makeText(this, "Downloading $finalName", Toast.LENGTH_SHORT).show()
@@ -136,7 +127,7 @@ class CustomTabActivity : ClintActivity() {
         view.loadUrl(startUrl)
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ClintComposeTheme {
                 val colors = LocalClintColors.current
                 BackHandler { if (view.canGoBack()) view.goBack() else finish() }
                 Column(
@@ -154,7 +145,8 @@ class CustomTabActivity : ClintActivity() {
                         onCopy = { copyCurrent() },
                         onOpenInClint = { openInClint() }
                     )
-                    if (pageProgress in 1..99) {
+                    val pageProgress = view.pageState.progress
+                    if (view.pageState.isLoading && pageProgress in 1..99) {
                         LinearProgressIndicator(
                             progress = { pageProgress / 100f },
                             modifier = Modifier.fillMaxWidth(),
@@ -177,22 +169,18 @@ class CustomTabActivity : ClintActivity() {
 
     private fun shareCurrent() {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, currentUrl())
-        runCatching { startActivity(Intent.createChooser(send, null)) }
+        ignoreErrors { startActivity(Intent.createChooser(send, null)) }
     }
 
     private fun copyCurrent() {
-        val clipboard = getSystemService(ClipboardManager::class.java)
-        clipboard.setPrimaryClip(ClipData.newPlainText("", currentUrl()))
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, R.string.download_menu_link_copied, Toast.LENGTH_SHORT).show()
-        }
+        copyToClipboard("", currentUrl(), getString(R.string.download_menu_link_copied))
     }
 
     private fun openInClint() {
         val open = Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl()))
             .setClass(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(open) }
+        ignoreErrors { startActivity(open) }
         finish()
     }
 
@@ -212,6 +200,15 @@ class CustomTabActivity : ClintActivity() {
         webView?.destroy()
         webView = null
         super.onDestroy()
+    }
+
+    companion object {
+        private const val EXTRA_PROFILE_ID = "com.jhaiian.clint.extra.CUSTOM_TAB_PROFILE_ID"
+
+        fun intent(context: Context, url: String, profileId: String?): Intent =
+            Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                .setClass(context, CustomTabActivity::class.java)
+                .putExtra(EXTRA_PROFILE_ID, profileId)
     }
 }
 
@@ -258,12 +255,9 @@ private fun CustomTabBar(
             IconButton(onClick = { menuOpen = true }) {
                 Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.shortcut_manager_more_options), tint = colors.iconTint)
             }
-            DropdownMenu(
+            ClintDropdownMenu(
                 expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                shape = PopupShape,
-                containerColor = colors.popupBackground,
-                border = BorderStroke(1.dp, colors.popupStroke)
+                onDismissRequest = { menuOpen = false }
             ) {
                 ListMenuItem(Icons.Filled.Download, stringResource(R.string.menu_downloads), checked = false) {
                     menuOpen = false; onDownloads()

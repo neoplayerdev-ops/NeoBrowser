@@ -182,7 +182,7 @@ fun AboutScreen(
             Text(stringResource(R.string.about_description), color = colors.onSurface, fontSize = 14.sp, lineHeight = 21.sp)
         }
 
-        AboutCard(stringResource(R.string.about_section_version), colors) {
+        AboutCard(stringResource(AboutSettings.VERSION.title), colors) {
             Text(versionInfo, color = colors.onSurface, fontSize = 13.sp, lineHeight = 21.sp, fontFamily = FontFamily.Monospace)
             AboutThinDivider(colors.divider)
             Text(
@@ -196,7 +196,7 @@ fun AboutScreen(
             Text(webViewInfo, color = colors.onSurface, fontSize = 13.sp, lineHeight = 21.sp, fontFamily = FontFamily.Monospace)
         }
 
-        AboutCard(stringResource(R.string.about_section_license), colors) {
+        AboutCard(stringResource(AboutSettings.LICENSE.title), colors) {
             Text(
                 stringResource(R.string.about_license_text),
                 color = colors.onSurface,
@@ -207,7 +207,7 @@ fun AboutScreen(
             AboutStandaloneLink(stringResource(R.string.about_license_link_label), colors) { onLinkClick(LICENSE_URL) }
         }
 
-        AboutCard(stringResource(R.string.about_section_repository), colors) {
+        AboutCard(stringResource(AboutSettings.REPOSITORY.title), colors) {
             Text(
                 stringResource(R.string.about_opensource_text),
                 color = colors.onSurface,
@@ -219,9 +219,9 @@ fun AboutScreen(
         }
 
         AboutCard(stringResource(R.string.about_section_legal), colors) {
-            AboutLinkRow(stringResource(R.string.document_viewer_privacy_policy_title), stringResource(R.string.about_legal_view), colors, onPrivacyPolicyClick)
+            AboutLinkRow(stringResource(AboutSettings.PRIVACY_POLICY.title), stringResource(R.string.about_legal_view), colors, onPrivacyPolicyClick)
             AboutThinDivider(colors.surfaceVariant)
-            AboutLinkRow(stringResource(R.string.document_viewer_terms_title), stringResource(R.string.about_legal_view), colors, onTermsClick)
+            AboutLinkRow(stringResource(AboutSettings.TERMS.title), stringResource(R.string.about_legal_view), colors, onTermsClick)
         }
 
         AboutCard(stringResource(R.string.about_section_libraries), colors) {

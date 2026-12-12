@@ -6,6 +6,16 @@ import androidx.preference.PreferenceManager
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.delegates.closeTabFromStrip
 import com.jhaiian.clint.browser.delegates.mountMediaCaptureDialog
+import com.jhaiian.clint.browser.delegates.openNewTab
+import com.jhaiian.clint.browser.delegates.openTranslatePage
+import com.jhaiian.clint.browser.delegates.toggleDesktopMode
+import com.jhaiian.clint.browser.find.openFind
+import com.jhaiian.clint.browser.menu.onMenuBookmarks
+import com.jhaiian.clint.browser.menu.onMenuDownloads
+import com.jhaiian.clint.browser.menu.onMenuHistory
+import com.jhaiian.clint.browser.menu.onMenuSettings
+import com.jhaiian.clint.browser.menu.onMenuShare
+import com.jhaiian.clint.browser.menu.openReaderMode
 import com.jhaiian.clint.browser.delegates.navGoBack
 import com.jhaiian.clint.browser.delegates.navGoForward
 import com.jhaiian.clint.browser.delegates.navGoHome
@@ -195,8 +205,8 @@ internal fun MainActivity.executeBrowserGesture(action: GestureAction): Boolean 
             "window.scrollTo({top:Math.max(document.body.scrollHeight,document.documentElement.scrollHeight),behavior:'smooth'});",
             null
         )
-        GestureAction.NEW_TAB -> onMenuNewTab()
-        GestureAction.NEW_INCOGNITO_TAB -> onMenuIncognito()
+        GestureAction.NEW_TAB -> openNewTab(false)
+        GestureAction.NEW_INCOGNITO_TAB -> openNewTab(true)
         GestureAction.CLOSE_TAB -> tabManager.activeTab?.id?.let { closeTabFromStrip(it) }
         GestureAction.PREV_TAB -> onSwipeTabChange(1)
         GestureAction.NEXT_TAB -> onSwipeTabChange(-1)
@@ -206,12 +216,12 @@ internal fun MainActivity.executeBrowserGesture(action: GestureAction): Boolean 
         GestureAction.BOOKMARKS -> onMenuBookmarks()
         GestureAction.DOWNLOADS -> onMenuDownloads()
         GestureAction.HISTORY -> onMenuHistory()
-        GestureAction.FIND_IN_PAGE -> onMenuFindInPage()
+        GestureAction.FIND_IN_PAGE -> openFind()
         GestureAction.SHARE -> onMenuShare()
-        GestureAction.DESKTOP_MODE -> onMenuDesktopMode()
-        GestureAction.READER_MODE -> onMenuReaderMode()
+        GestureAction.DESKTOP_MODE -> toggleDesktopMode()
+        GestureAction.READER_MODE -> openReaderMode()
         GestureAction.MEDIA_CAPTURE -> mountMediaCaptureDialog()
-        GestureAction.TRANSLATE -> onMenuTranslate()
+        GestureAction.TRANSLATE -> openTranslatePage()
         GestureAction.SETTINGS -> onMenuSettings()
     }
     showGestureFeedback(action.label)

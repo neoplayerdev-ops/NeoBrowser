@@ -10,6 +10,7 @@ import okhttp3.Response
 import org.json.JSONArray
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import android.net.Uri
 
 internal class SuggestionFetcher {
 
@@ -19,6 +20,7 @@ internal class SuggestionFetcher {
         .build()
 
     private val handler = Handler(Looper.getMainLooper())
+    @Volatile
     private var pendingCall: Call? = null
 
     fun fetch(query: String, provider: String = "bing", customUrl: String? = null, onResult: (List<String>) -> Unit) {
@@ -30,7 +32,7 @@ internal class SuggestionFetcher {
             return
         }
 
-        val encodedQuery = android.net.Uri.encode(query)
+        val encodedQuery = Uri.encode(query)
         val url = when {
             !customUrl.isNullOrBlank() -> customUrl
             provider == "baidu" -> "https://suggestion.baidu.com/su?wd=$encodedQuery&action=opensearch"
@@ -45,12 +47,14 @@ internal class SuggestionFetcher {
         pendingCall = call
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                if (call != pendingCall) return
-                handler.post { onResult(emptyList()) }
+                deliver(call, emptyList())
             }
 
             override fun onResponse(call: Call, response: Response) {
-                if (call != pendingCall) return
+                if (call !== pendingCall) {
+                    response.close()
+                    return
+                }
                 val results = mutableListOf<String>()
                 try {
                     val body = response.body.string()
@@ -63,7 +67,11 @@ internal class SuggestionFetcher {
                         }
                     }
                 } catch (_: Exception) {}
-                handler.post { onResult(results) }
+                deliver(call, results)
+            }
+
+            private fun deliver(call: Call, results: List<String>) {
+                handler.post { if (call === pendingCall) onResult(results) }
             }
         })
     }

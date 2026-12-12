@@ -62,11 +62,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -105,6 +107,7 @@ import com.jhaiian.clint.browser.delegates.mountMediaCaptureDialog
 import com.jhaiian.clint.mediacapture.formatMediaPreviewClock
 import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.util.ignoreErrors
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.abs
@@ -238,7 +241,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
         video.levelsRestored = true
         VideoPlayerSettings.savedBrightness(context)?.let { controller.setBrightness(it) }
         VideoPlayerSettings.savedVolume(context)?.let {
-            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, (it * maxVolume).roundToInt().coerceIn(0, maxVolume), 0) }
+            ignoreErrors { audio.setStreamVolume(AudioManager.STREAM_MUSIC, (it * maxVolume).roundToInt().coerceIn(0, maxVolume), 0) }
         }
     }
     LaunchedEffect(feedbackStamp) {
@@ -356,7 +359,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 }
                                 3 -> {
                                     val value = (startVolume - total.y / size.height * maxVolume * 1.2f).roundToInt().coerceIn(0, maxVolume)
-                                    runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) }
+                                    ignoreErrors { audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) }
                                     showFeedback(context.getString(R.string.video_player_volume, value * 100 / maxVolume))
                                 }
                             }
@@ -638,8 +641,10 @@ private fun PlayerSeekBar(
     }
     val colors = LocalClintColors.current
     val thin = style == VideoSeekStyle.THIN
+    val sliderState = remember { SliderState() }
+    SideEffect { if (sliderState.value != value) sliderState.value = value }
     Slider(
-        value = value,
+        state = sliderState,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         modifier = modifier,
