@@ -160,7 +160,6 @@ class VideoPreviewActivity : ClintActivity() {
     private var resumeOnStart = false
     private var previewTitle = ""
     private var currentMedia: DetectedMedia? = null
-    private var currentAudio: DetectedMedia? = null
     private var alternates: List<DetectedMedia> = emptyList()
     private var pendingVideo: DetectedMedia? = null
     private var pendingAudio: DetectedMedia? = null
@@ -375,7 +374,6 @@ class VideoPreviewActivity : ClintActivity() {
         val playMedia = if (manifestUrl != null) media.copy(url = manifestUrl) else media
         val playAudio = if (manifestUrl != null) null else audio
         currentMedia = media
-        currentAudio = audio
         if (manifestUrl != null) {
             pendingVideo = if (autoQuality) null else media
             pendingAudio = audio

@@ -218,7 +218,8 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     val canPip = controller.canPip && VideoButton.PIP.key !in hidden
     val canBackground = controller.canBackground && VideoButton.BACKGROUND.key !in hidden
     val canMirror = VideoButton.MIRROR.key !in hidden
-    val canRotate = VideoButton.ROTATE.key !in hidden
+    val canRotate = VideoButton.ROTATE.key !in hidden &&
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || LocalConfiguration.current.smallestScreenWidthDp < 600)
     var controlsVisible by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<VideoPanel?>(null) }

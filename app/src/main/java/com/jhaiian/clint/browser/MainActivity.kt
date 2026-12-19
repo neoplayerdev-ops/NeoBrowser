@@ -100,11 +100,12 @@ import com.jhaiian.clint.mediacapture.MediaCapturePrefs
 import com.jhaiian.clint.browser.refreshlink.RefreshLinkSession
 import com.jhaiian.clint.browser.refreshlink.RefreshLinkTarget
 
-open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
+open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
 
     companion object {
         private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
         private const val TRIM_MEMORY_MODERATE_LEVEL = 60
+        private const val DEEP_BACKGROUND_TRIM_DELAY_MS = 60000L
         const val EXTRA_SHORTCUT_ID = "extra_shortcut_id"
         const val EXTRA_SHORTCUT_TARGET_URL = "extra_shortcut_target_url"
         const val ACTION_NEW_TAB = "com.jhaiian.clint.action.NEW_TAB"
@@ -190,6 +191,11 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         pendingGeckoAndroidPermissionCallback?.reject()
         pendingGeckoAndroidPermissionCallback = callback
         geckoAndroidPermissionsLauncher.launch(permissions)
+    }
+
+    override fun pickDownloadFolder(onPicked: (Uri) -> Unit) {
+        downloadDialogFolderPickerCallback = onPicked
+        launchDownloadDialogFolderPicker()
     }
 
     internal val voiceSearchLauncher = registerForActivityResult(
@@ -503,8 +509,14 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         if (hasFocus) applySystemUiVisibility()
     }
 
+    private val deepBackgroundTrim = Runnable {
+        trimBackgroundTabs(0)
+        hibernateActiveTabIfHidden()
+    }
+
     override fun onStart() {
         super.onStart()
+        ClintGecko.main.removeCallbacks(deepBackgroundTrim)
         tabManager.activeTab?.webView?.onResume()
         lifecycleScope.launch(Dispatchers.IO) {
             if (com.jhaiian.clint.browser.home.checkAndRotateDailyWallpaper(this@MainActivity, prefs)) {
@@ -542,7 +554,13 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
                 trimBackgroundTabs(0)
                 hibernateActiveTabIfHidden()
             }
-            level >= TRIM_MEMORY_BACKGROUND_LEVEL -> trimBackgroundTabs(BACKGROUND_TRIM_KEEP_LIVE)
+            level >= TRIM_MEMORY_BACKGROUND_LEVEL -> {
+                trimBackgroundTabs(BACKGROUND_TRIM_KEEP_LIVE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    ClintGecko.main.removeCallbacks(deepBackgroundTrim)
+                    ClintGecko.main.postDelayed(deepBackgroundTrim, DEEP_BACKGROUND_TRIM_DELAY_MS)
+                }
+            }
             level == 10 || level == 15 -> trimBackgroundTabs(0)
         }
     }
@@ -560,6 +578,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
 
     override fun onDestroy() {
         detachGeckoActivityDelegate()
+        ClintGecko.main.removeCallbacks(deepBackgroundTrim)
         if (isFinishing && !isWebApp) ProfileWiper.purgeTemporary(this, synchronous = false)
         releaseVideoPipReceiver()
         teardownExtensions()
