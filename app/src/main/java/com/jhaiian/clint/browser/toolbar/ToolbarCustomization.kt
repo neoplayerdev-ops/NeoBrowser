@@ -50,6 +50,7 @@ enum class ToolbarButton(val id: String, val canHide: Boolean) {
     MEDIA_CAPTURE("media_capture", true),
     DOWNLOADS("downloads", true),
     PROFILE("profile", true),
+    NEW_TAB("new_tab", true),
     TAB_COUNT("tab_count", true),
     MENU("menu", false);
 
@@ -63,6 +64,7 @@ fun ToolbarButton.icon(): ImageVector = when (this) {
     ToolbarButton.MEDIA_CAPTURE -> Icons.Filled.VideoLibrary
     ToolbarButton.DOWNLOADS -> Icons.Filled.Download
     ToolbarButton.PROFILE -> Icons.Filled.AccountCircle
+    ToolbarButton.NEW_TAB -> Icons.Filled.Add
     ToolbarButton.TAB_COUNT -> Icons.Filled.Tab
     ToolbarButton.MENU -> Icons.Filled.MoreVert
 }
@@ -72,6 +74,7 @@ fun ToolbarButton.titleRes(): Int = when (this) {
     ToolbarButton.MEDIA_CAPTURE -> R.string.menu_media_capture
     ToolbarButton.DOWNLOADS -> R.string.menu_downloads
     ToolbarButton.PROFILE -> R.string.profiles_toolbar_button
+    ToolbarButton.NEW_TAB -> R.string.new_tab
     ToolbarButton.TAB_COUNT -> R.string.toolbar_customization_tab_counter
     ToolbarButton.MENU -> R.string.menu
 }
@@ -128,6 +131,8 @@ fun BottomBarAction.titleRes(): Int = when (this) {
     BottomBarAction.MENU -> R.string.menu
 }
 
+private val HIDDEN_BY_DEFAULT = setOf(ToolbarButton.PROFILE, ToolbarButton.NEW_TAB)
+
 data class ToolbarLayout(
     val order: List<ToolbarButton>,
     val hidden: Set<ToolbarButton>,
@@ -143,7 +148,7 @@ data class ToolbarLayout(
         get() = order.filter { !it.canHide || it !in hidden }
 
     companion object {
-        val DEFAULT = ToolbarLayout(ToolbarButton.entries.toList(), setOf(ToolbarButton.PROFILE), BottomBarAction.DEFAULT)
+        val DEFAULT = ToolbarLayout(ToolbarButton.entries.toList(), HIDDEN_BY_DEFAULT, BottomBarAction.DEFAULT)
     }
 }
 
@@ -171,11 +176,11 @@ object ToolbarCustomizationStore {
         val order = stored.toMutableList().also { list ->
             ToolbarButton.entries.filter { it !in stored }.forEach { missing ->
                 val anchor = list.indexOf(ToolbarButton.TAB_COUNT)
-                if ((missing == ToolbarButton.PROFILE || missing == ToolbarButton.DOWNLOADS) && anchor >= 0) list.add(anchor, missing) else list.add(missing)
+                if (missing in HIDDEN_BY_DEFAULT && anchor >= 0) list.add(anchor, missing) else list.add(missing)
             }
         }
         val hidden = ids(prefs, PREF_HIDDEN).mapNotNull { ToolbarButton.fromId(it) }.filter { it.canHide }.toSet()
-            .let { if (ToolbarButton.PROFILE !in stored) it + ToolbarButton.PROFILE else it }
+            .let { it + (HIDDEN_BY_DEFAULT - stored.toSet()) }
         val bottom = ids(prefs, PREF_BOTTOM).mapNotNull { BottomBarAction.fromId(it) }.distinct()
         val longPress = ids(prefs, PREF_LONG_PRESS).mapNotNull { pair ->
             val parts = pair.split(":")

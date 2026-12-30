@@ -1,6 +1,7 @@
 package com.jhaiian.clint.settings.lookandfeel
 
 import androidx.compose.material.icons.filled.Wallpaper
+import com.jhaiian.clint.extensions.ExtensionPopupStyle
 import com.jhaiian.clint.ui.theme.SurfaceIntensity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
@@ -54,6 +55,7 @@ fun LookAndFeelScreen(
     onLanguageSelected: (String) -> Unit,
     onAddressBarPositionSelected: (String) -> Unit,
     onMenuStyleSelected: (String) -> Unit,
+    onExtensionPopupStyleSelected: (ExtensionPopupStyle) -> Unit,
     onScrollHideModeSelected: (String) -> Unit,
     onHideStatusBarRowClicked: () -> Unit,
     onHideSystemNavigationRowClicked: () -> Unit,
@@ -66,6 +68,7 @@ fun LookAndFeelScreen(
     onTabGroupBarPositionSelected: (String) -> Unit,
     onMenuRememberScrollRowClicked: () -> Unit,
     onCustomizeMenuRowClicked: () -> Unit,
+    onHoldMenuRowClicked: () -> Unit,
     onCustomizeToolbarRowClicked: () -> Unit,
     onExitConfirmationConfirmed: (String) -> Unit,
     onBackCloseTabSelected: (String) -> Unit,
@@ -94,6 +97,10 @@ fun LookAndFeelScreen(
                 LookAndFeelDialog.MENU_STYLE -> MenuStyleDialog(
                     current = state.menuStyle, addressBarPosition = state.addressBarPosition, theme = state.theme, accent = state.accent,
                     onSelect = onMenuStyleSelected, onDismiss = { state.openDialog = null }
+                )
+                LookAndFeelDialog.EXTENSION_POPUP_STYLE -> ExtensionPopupStyleDialog(
+                    current = state.extensionPopupStyle, addressBarPosition = state.addressBarPosition, theme = state.theme, accent = state.accent,
+                    onSelect = onExtensionPopupStyleSelected, onDismiss = { state.openDialog = null }
                 )
                 LookAndFeelDialog.SCROLL_HIDE_MODE -> ScrollHideModeDialog(
                     current = state.scrollHideMode, addressBarPosition = state.addressBarPosition, theme = state.theme, accent = state.accent,
@@ -235,12 +242,20 @@ fun LookAndFeelScreen(
             )
             RowDivider(colors.divider)
             SettingsRow(
+                LookAndFeelSettings.EXTENSION_POPUP_STYLE,
+                onClick = { state.openDialog = LookAndFeelDialog.EXTENSION_POPUP_STYLE },
+                summary = stringResource(state.extensionPopupStyle.titleRes)
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
                 LookAndFeelSettings.MENU_REMEMBER_SCROLL,
                 onClick = onMenuRememberScrollRowClicked,
                 trailing = { ClintSwitch(checked = state.menuRememberScroll) }
             )
             RowDivider(colors.divider)
             SettingsRow(LookAndFeelSettings.MENU_CUSTOMIZATION, onClick = onCustomizeMenuRowClicked)
+            RowDivider(colors.divider)
+            SettingsRow(LookAndFeelSettings.HOLD_MENU, onClick = onHoldMenuRowClicked)
         }
 
         SettingsGroup(LookAndFeelSettings.FULLSCREEN) {

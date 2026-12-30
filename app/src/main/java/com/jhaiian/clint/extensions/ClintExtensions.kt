@@ -100,6 +100,7 @@ object ClintExtensions {
     private val browserActionIds = HashSet<String>()
     private val downloadIds = AtomicInteger(1)
     private val sessionActions = WeakHashMap<GeckoSession, HashMap<String, WebExtension.Action>>()
+    private val sessionIcons = WeakHashMap<GeckoSession, HashMap<String, ImageBitmap>>()
     private val sessions = WeakHashMap<GeckoSession, Boolean>()
     private var activeSession: GeckoSession? = null
     private var refreshPosted = false
@@ -146,6 +147,7 @@ object ClintExtensions {
     fun pinnedLimit(screenWidthDp: Int): Int = when {
         screenWidthDp >= 840 -> 6
         screenWidthDp >= 600 -> 4
+        screenWidthDp >= 360 -> 3
         else -> 2
     }
 
@@ -265,6 +267,7 @@ object ClintExtensions {
 
     fun onSessionReopened(session: GeckoSession) {
         sessionActions.remove(session)
+        sessionIcons.remove(session)
         onSessionCreated(session)
         if (activeSession === session) {
             val c = controller
@@ -279,6 +282,7 @@ object ClintExtensions {
     fun onSessionDestroyed(session: GeckoSession) {
         synchronized(sessions) { sessions.remove(session) }
         sessionActions.remove(session)
+        sessionIcons.remove(session)
         if (activeSession !== session) return
         activeSession = null
         actionVersion++
@@ -311,6 +315,12 @@ object ClintExtensions {
             default != null && perSession != null -> runCatching { perSession.withDefault(default) }.getOrDefault(perSession)
             else -> perSession ?: default
         }
+    }
+
+    fun actionIconFor(id: String): ImageBitmap? {
+        val version = actionVersion
+        if (version < 0) return null
+        return activeSession?.let { sessionIcons[it]?.get(id) } ?: actionIcons[id]
     }
 
     fun hasAction(id: String): Boolean = actionFor(id) != null
@@ -948,8 +958,22 @@ object ClintExtensions {
             loadIcon(action.icon, 96) { actionIcons[extension.id] = it }
         } else {
             sessionActions.getOrPut(session) { HashMap() }[extension.id] = action
+            storeSessionIcon(extension.id, session, action)
         }
         actionVersion++
+    }
+
+    private fun storeSessionIcon(id: String, session: GeckoSession, action: WebExtension.Action) {
+        val image = action.icon
+        if (image == null) {
+            sessionIcons[session]?.remove(id)
+            return
+        }
+        loadIcon(image, 96) { bitmap ->
+            if (sessionActions[session]?.get(id) !== action) return@loadIcon
+            sessionIcons.getOrPut(session) { HashMap() }[id] = bitmap
+            actionVersion++
+        }
     }
 
     private val actionDelegate = object : WebExtension.ActionDelegate {
@@ -970,7 +994,7 @@ object ClintExtensions {
 
     private fun openApprovedPopup(extension: WebExtension): GeckoResult<GeckoSession>? {
         if (parentalControlsActive() && !consumePopupApproval(extension.id)) return null
-        return ExtensionPopupHost.open(extension, false)
+        return ExtensionPopupHost.open(extension, isOptionsPage = false)
     }
 
     private val sessionActionDelegate = object : WebExtension.ActionDelegate {
@@ -986,7 +1010,7 @@ object ClintExtensions {
     private val tabDelegate = object : WebExtension.TabDelegate {
         override fun onNewTab(source: WebExtension, createDetails: WebExtension.CreateTabDetails): GeckoResult<GeckoSession>? {
             val result = tabHost?.createTab(createDetails) ?: return null
-            if (createDetails.active != false && ExtensionPopupHost.popup?.fullScreen == false) ExtensionPopupHost.close()
+            if (createDetails.active != false && ExtensionPopupHost.popup?.isOptionsPage == false) ExtensionPopupHost.close()
             return result
         }
 
@@ -1051,7 +1075,7 @@ object ClintExtensions {
             ) {
                 openInTab(url)
             } else {
-                val result = ExtensionPopupHost.open(extension, true)
+                val result = ExtensionPopupHost.open(extension, isOptionsPage = true)
                 result.accept({ session -> session?.loadUri(url) }, { })
             }
         }

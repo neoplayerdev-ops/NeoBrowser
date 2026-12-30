@@ -2,6 +2,7 @@ package com.jhaiian.clint.browser
 
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
@@ -605,6 +606,23 @@ internal fun AddressBarRow(
                 ToolbarButton.PROFILE -> {
                     if (!isIncognito) ProfileToolbarButton(activity)
                 }
+                ToolbarButton.NEW_TAB -> {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .padding(start = 10.dp)
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { if (isIncognito) activity.onNewIncognitoTab() else activity.onNewTab() }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(if (isIncognito) R.string.new_incognito_tab else R.string.new_tab),
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
                 ToolbarButton.TAB_COUNT -> {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -721,7 +739,7 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
         val action = ClintExtensions.actionFor(info.id)
         val actionable = action != null && action.enabled != false
         val badge = action?.badgeText?.takeIf { it.isNotBlank() }
-        val bitmap = ClintExtensions.actionIcons[info.id] ?: ClintExtensions.icons[info.id]
+        val bitmap = ClintExtensions.actionIconFor(info.id) ?: ClintExtensions.icons[info.id]
         Box(
             modifier = Modifier
                 .padding(start = 10.dp)

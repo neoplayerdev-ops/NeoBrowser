@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -77,7 +79,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import com.jhaiian.clint.blocker.blockedpage.WebsiteBlockedOverlay
-import com.jhaiian.clint.bookmarks.MoveToFolderDialog
+import com.jhaiian.clint.bookmarks.SaveToFolderDialog
 import com.jhaiian.clint.browser.dialogs.ColorPickerDialog
 import com.jhaiian.clint.browser.dialogs.CookiesControlDialog
 import com.jhaiian.clint.browser.dialogs.CookiesControlExportDialog
@@ -99,6 +101,8 @@ import com.jhaiian.clint.browser.sheets.ContentPreviewSheet
 import com.jhaiian.clint.browser.sheets.ImageLongPressSheet
 import com.jhaiian.clint.browser.sheets.LinkLongPressSheet
 import com.jhaiian.clint.browser.siteinfo.SiteInfoSheet
+import com.jhaiian.clint.devtools.DevToolsPickBanner
+import com.jhaiian.clint.devtools.DevToolsSheet
 import com.jhaiian.clint.browser.suggestions.readSuggestionDisplay
 import com.jhaiian.clint.browser.toolbar.PROGRESS_SQUIGGLE
 import com.jhaiian.clint.browser.toolbar.SquigglyProgress
@@ -436,15 +440,15 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
         state.selectPickerRequest?.let { req ->
             SelectPickerDialog(req) {
-                req.onCancel?.invoke()
+                req.onCancel()
                 if (state.selectPickerRequest === req) state.selectPickerRequest = null
             }
         }
         state.dateTimePickerRequest?.let { req ->
-            DateTimePickerDialog(req) { state.dateTimePickerRequest = null }
+            key(req) { DateTimePickerDialog(req) { state.dateTimePickerRequest = null } }
         }
         state.colorPickerRequest?.let { req ->
-            ColorPickerDialog(req) { state.colorPickerRequest = null }
+            key(req) { ColorPickerDialog(req) { state.colorPickerRequest = null } }
         }
         state.jsDialogRequest?.let { req ->
             JsDialog(req) { state.jsDialogRequest = null }
@@ -469,11 +473,16 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onPermissionChange = { type, newState -> activity.changeSiteInfoPermission(req.host, type, newState) },
                 onResetPermissions = { activity.resetSiteInfoPermissions(req.host) },
                 onTrackingProtectionChange = { enabled -> activity.setSiteInfoTrackingProtection(req.host, enabled) },
+                onPopupsAllowedChange = { allowed -> activity.setSiteInfoPopupsAllowed(req.host, allowed) },
                 onCookiesClick = { activity.openSiteInfoCookies() },
                 onSiteSettingsClick = { activity.openSiteInfoSiteSettings() },
                 onDismiss = { state.siteInfoRequest = null }
             )
         }
+        state.devToolsRequest?.let { req ->
+            DevToolsSheet(req) { state.devToolsRequest = null }
+        }
+        state.devToolsPick?.let { pick -> DevToolsPickBanner(pick) }
         state.cookiesControlRequest?.let { req ->
             CookiesControlDialog(req) { state.cookiesControlRequest = null }
         }
@@ -524,11 +533,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
         ParentalGateHost(state.parentalGate) { state.parentalGate = null }
         if (state.bookmarkFolderDialogOpen) {
-            MoveToFolderDialog(
+            SaveToFolderDialog(
                 tree = state.bookmarkFolderTree,
                 onDismiss = { activity.dismissBookmarkFolderDialog() },
                 onSelect = { folderId -> activity.confirmPendingBookmark(folderId) },
-                title = stringResource(R.string.bookmarks_save_to_title)
+                onCreateFolder = { activity.createPendingBookmarkFolder(it) }
             )
         }
         state.websiteBlockedRequest?.let { req ->
@@ -865,17 +874,23 @@ private fun BottomNavBar(
     }
 }
 
+internal fun bottomNavHeight(compact: Boolean, labelHeight: Dp, bottomInset: Dp): Dp {
+    val buttonHeight = if (compact) 48.dp else 52.dp
+    return buttonHeight + labelHeight + bottomInset
+}
+
 @Composable
 private fun BottomNavButtons(activity: MainActivity, state: MainUiState, navBarPaddingPx: Int, onTabCountClick: () -> Unit) {
     val density = LocalDensity.current
     val colors = LocalClintColors.current
     val layout = state.toolbarLayout
-    val barHeight = (if (layout.compact) 44.dp else 52.dp) + (if (layout.showLabels) 12.dp else 0.dp)
+    val bottomInset = with(density) { navBarPaddingPx.toDp() }
+    val labelHeight = if (layout.showLabels) with(density) { 12.sp.toDp() } else 0.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(barHeight)
-            .padding(bottom = with(density) { navBarPaddingPx.toDp() }),
+            .height(bottomNavHeight(layout.compact, labelHeight, bottomInset))
+            .padding(bottom = bottomInset),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         layout.bottomActions.forEach { action ->

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -124,7 +125,7 @@ fun MenuCustomizationScreen(
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            MenuCustomizationToolbar(onBack = onExit, onResetClick = onResetClick)
+            MenuCustomizationToolbar(stringResource(R.string.menu_customization_title), onBack = onExit, onResetClick = onResetClick)
             HorizontalDivider(color = colors.divider, thickness = 1.dp)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AdaptiveWidthContainer(maxContentWidth) {
@@ -234,7 +235,7 @@ fun MenuCustomizationScreen(
 }
 
 @Composable
-private fun MenuCustomizationToolbar(onBack: () -> Unit, onResetClick: () -> Unit) {
+internal fun MenuCustomizationToolbar(title: String, onBack: () -> Unit, onResetClick: () -> Unit) {
     val colors = LocalClintColors.current
     Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -242,7 +243,7 @@ private fun MenuCustomizationToolbar(onBack: () -> Unit, onResetClick: () -> Uni
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
             }
             Text(
-                stringResource(R.string.menu_customization_title),
+                title,
                 color = colors.onSurface,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -258,7 +259,7 @@ private fun MenuCustomizationToolbar(onBack: () -> Unit, onResetClick: () -> Uni
 }
 
 @Composable
-private fun MenuCardLabel(text: String) {
+internal fun MenuCardLabel(text: String) {
     Text(
         text,
         color = LocalClintColors.current.secondaryText,
@@ -289,7 +290,11 @@ private fun MenuPreviewFrame(state: MenuCustomizationUiState, width: Dp, scrolla
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
         CompositionLocalProvider(LocalDensity provides scaledDensity) {
-            val scroll = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
+            val scroll = when {
+                scrollable -> Modifier.verticalScroll(rememberScrollState(if (layout.actionsAtBottom) Int.MAX_VALUE else 0))
+                layout.actionsAtBottom -> Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
+                else -> Modifier
+            }
             Box(Modifier.fillMaxSize(), contentAlignment = if (popup) Alignment.TopEnd else Alignment.BottomCenter) {
                 if (popup) {
                     BrowserMenuPreview(layout, popup = true, modifier = scroll.padding(12.dp))
@@ -422,6 +427,18 @@ private fun MenuLayoutCard(state: MenuCustomizationUiState, onChanged: () -> Uni
                 checked = state.gridLabels,
                 onToggle = { state.gridLabels = !state.gridLabels; onChanged() }
             )
+            MenuSwitchRow(
+                title = stringResource(R.string.menu_customization_actions_bottom),
+                summary = stringResource(R.string.menu_customization_actions_bottom_desc),
+                checked = state.actionsAtBottom,
+                onToggle = { state.actionsAtBottom = !state.actionsAtBottom; onChanged() }
+            )
+            MenuSwitchRow(
+                title = stringResource(R.string.menu_customization_reverse_order),
+                summary = stringResource(R.string.menu_customization_reverse_order_desc),
+                checked = state.reverseOrder,
+                onToggle = { state.reverseOrder = !state.reverseOrder; onChanged() }
+            )
         }
     }
 }
@@ -435,7 +452,7 @@ private fun MenuOptionGroup(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun <T> MenuSegmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T> MenuSegmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val colors = LocalClintColors.current
     val shape = RoundedCornerShape(50)
     Row(
